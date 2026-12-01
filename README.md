@@ -19,6 +19,11 @@ npm run build
 Le build est dans `dist/`, avec un `index.html` mono-fichier, les polices, les
 icônes et l'image Open Graph. Aucune ressource externe n'est chargée au runtime.
 
+## Crédits
+
+Créé par Geoffroy Streit (Hylst), avec l'aide d'une IA. Graphismes générés
+par IA.
+
 ## Licence
 
 AGPL-3.0-or-later. Voir `LICENSE`. Les polices Cinzel et Plus Jakarta Sans sont
