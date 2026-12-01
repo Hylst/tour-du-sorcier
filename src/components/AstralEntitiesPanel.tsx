@@ -206,7 +206,7 @@ export const AstralEntitiesPanel: React.FC<AstralEntitiesPanelProps> = ({
                     ) : entity.defeated ? (
                       <>
                         <Star className="w-4 h-4" />
-                        <span>Refaire le combat</span>
+                        <span>Rejouer sans butin</span>
                       </>
                     ) : (
                       <>

@@ -124,11 +124,15 @@ export const AstralCombatModal: React.FC<AstralCombatModalProps> = ({
       colors: ['#fbbf24', '#a855f7', '#38bdf8', '#f472b6']
     });
 
-    setCharacter(prev => ({
-      ...prev,
-      experience: prev.experience + defeatedEntity.rewards.xp,
-      goldSouls: prev.goldSouls + (defeatedEntity.rewards.goldSouls || 0)
-    }));
+    // Le butin n'est verse qu'une fois : rejouer une entite deja vaincue
+    // sert a s'entrainer, pas a farmer l'experience et les ames d'or.
+    if (!defeatedEntity.defeated) {
+      setCharacter(prev => ({
+        ...prev,
+        experience: prev.experience + defeatedEntity.rewards.xp,
+        goldSouls: prev.goldSouls + (defeatedEntity.rewards.goldSouls || 0)
+      }));
+    }
 
     onVictory(defeatedEntity);
     schedule(handleClose, 3500);
@@ -445,9 +449,15 @@ export const AstralCombatModal: React.FC<AstralCombatModalProps> = ({
                   {outcome === 'victory' ? 'VICTOIRE !' : 'DÉFAITE...'}
                 </h3>
                 {outcome === 'victory' ? (
-                  <p className="text-emerald-300 font-sans">
-                    +{entity.rewards.xp} expérience • +{entity.rewards.goldSouls || 0} âmes d'or
-                  </p>
+                  entity.defeated ? (
+                    <p className="text-amber-200 font-sans">
+                      Butin déjà récolté. Ce combat d'entraînement ne rapporte plus rien.
+                    </p>
+                  ) : (
+                    <p className="text-emerald-300 font-sans">
+                      +{entity.rewards.xp} expérience • +{entity.rewards.goldSouls || 0} âmes d'or
+                    </p>
+                  )
                 ) : (
                   <p className="text-slate-300 font-sans max-w-md">
                     Vous avez été vaincu. Aucune récompense cette fois : reprenez votre souffle et retentez le combat.

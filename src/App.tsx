@@ -467,6 +467,7 @@ export default function App() {
         onClose={() => setIsIngredientsOpen(false)}
         onAddIngredient={handleAddIngredient}
         cauldronIngredients={cauldronIngredients}
+        ingredientStock={ingredientStock}
       />
 
       <QuestModal

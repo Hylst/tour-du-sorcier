@@ -9,6 +9,7 @@ interface IngredientShelfModalProps {
   onClose: () => void;
   onAddIngredient: (ingredient: Ingredient) => void;
   cauldronIngredients: Ingredient[];
+  ingredientStock: Record<string, number>;
 }
 
 export const IngredientShelfModal: React.FC<IngredientShelfModalProps> = ({
@@ -16,6 +17,7 @@ export const IngredientShelfModal: React.FC<IngredientShelfModalProps> = ({
   onClose,
   onAddIngredient,
   cauldronIngredients,
+  ingredientStock,
 }) => {
   const [selectedCategory, setSelectedCategory] = React.useState<string>('all');
 
@@ -120,6 +122,7 @@ export const IngredientShelfModal: React.FC<IngredientShelfModalProps> = ({
         <div className="flex-1 p-6 overflow-y-auto grid grid-cols-1 md:grid-cols-2 gap-4 bg-slate-950/60">
           {filteredIngredients.map((ingredient) => {
             const isFull = cauldronIngredients.length >= 3;
+            const ritualStock = ingredientStock[ingredient.id] ?? 0;
             return (
               <motion.div
                 key={ingredient.id}
@@ -134,10 +137,22 @@ export const IngredientShelfModal: React.FC<IngredientShelfModalProps> = ({
                     {ingredient.icon}
                   </div>
                   <div>
-                    <div className="flex items-center space-x-2">
+                    <div className="flex flex-wrap items-center gap-2">
                       <h3 className="text-base font-bold text-slate-100 font-serif group-hover:text-amber-300 transition">
                         {ingredient.name}
                       </h3>
+                      <span
+                        className={`text-[10px] font-sans font-bold uppercase tracking-wider px-2 py-0.5 rounded-full border ${
+                          ritualStock > 1
+                            ? 'text-emerald-300 bg-emerald-500/10 border-emerald-500/40'
+                            : ritualStock === 1
+                            ? 'text-amber-300 bg-amber-500/10 border-amber-500/40'
+                            : 'text-rose-300 bg-rose-500/10 border-rose-500/40'
+                        }`}
+                        title="Reserve disponible pour les rituels du sanctuaire"
+                      >
+                        Rituels : {ritualStock}
+                      </span>
                     </div>
                     <p className="text-xs text-indigo-300/80 mt-1 leading-relaxed">
                       {ingredient.description}
@@ -169,7 +184,7 @@ export const IngredientShelfModal: React.FC<IngredientShelfModalProps> = ({
         <div className="px-6 py-4 bg-slate-900 border-t border-slate-800 flex items-center justify-between text-xs text-slate-400">
           <div className="flex items-center space-x-2">
             <Info className="w-4 h-4 text-purple-400" />
-            <span>Astuce : Combinez 3 ingrédients spécifiques pour débloquer de nouveaux sortilèges de la tour.</span>
+            <span>Astuce : combinez 3 ingrédients pour préparer une potion. Le compteur « Rituels » indique la réserve rare consommée au sanctuaire.</span>
           </div>
         </div>
       </motion.div>
