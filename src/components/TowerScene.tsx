@@ -1,6 +1,6 @@
 import React, { useEffect, useRef, useState } from 'react';
 import { motion } from 'framer-motion';
-import { Ingredient, PotionRecipe, SPELL_BOOKS, INITIAL_RECIPES } from '../data/fantasyData';
+import { Ingredient, PotionRecipe, SPELL_BOOKS } from '../data/fantasyData';
 import { audioManager } from '../utils/audio';
 
 interface TowerSceneProps {
@@ -10,6 +10,7 @@ interface TowerSceneProps {
   cauldronIngredients: Ingredient[];
   onFinishBrew: (recipe: PotionRecipe) => void;
   activePotion: PotionRecipe | null;
+  recipes: PotionRecipe[];
   onToggleWand: () => void;
   isWandActive: boolean;
   onOpenEntities: () => void;
@@ -22,6 +23,7 @@ export const TowerScene: React.FC<TowerSceneProps> = ({
   cauldronIngredients,
   onFinishBrew,
   activePotion,
+  recipes,
   onToggleWand,
   isWandActive,
   onOpenEntities,
@@ -33,7 +35,8 @@ export const TowerScene: React.FC<TowerSceneProps> = ({
   useEffect(() => {
     if (cauldronIngredients.length === 3) {
       const ingredientIds = [...cauldronIngredients].map(i => i.id).sort();
-      const matchedRecipe = INITIAL_RECIPES.find(recipe => {
+      const matchedRecipe = recipes.find(recipe => {
+        if (!recipe.unlocked) return false;
         const recipeIds = [...recipe.ingredients].sort();
         return JSON.stringify(ingredientIds) === JSON.stringify(recipeIds);
       });
@@ -62,7 +65,7 @@ export const TowerScene: React.FC<TowerSceneProps> = ({
 
       return () => clearTimeout(timer);
     }
-  }, [cauldronIngredients, onFinishBrew]);
+  }, [cauldronIngredients, onFinishBrew, recipes]);
 
   // Magical Canvas Particles
   useEffect(() => {

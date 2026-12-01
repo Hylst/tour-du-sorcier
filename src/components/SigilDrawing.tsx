@@ -1,10 +1,10 @@
-import React, { useEffect, useRef, useState } from 'react';
+import React, { useEffect, useLayoutEffect, useRef, useState } from 'react';
 import { motion, AnimatePresence } from 'framer-motion';
 import { audioManager } from '../utils/audio';
 
 interface SigilDrawingProps {
   isActive: boolean;
-  onSigilCompleted: (sigilType: string) => void;
+  onDeactivate: () => void;
 }
 
 const SIGIL_TYPES = [
@@ -16,6 +16,8 @@ const SIGIL_TYPES = [
   { id: 'spirit', symbol: '🕊️', name: 'Sceau de l\'Esprit Libre', color: '#a855f7' }
 ];
 
+const MIN_STROKE_LENGTH = 110;
+
 interface Sigil {
   id: string;
   path: { x: number; y: number }[];
@@ -23,50 +25,71 @@ interface Sigil {
   createdAt: number;
 }
 
+const strokeLength = (path: { x: number; y: number }[]): number =>
+  path.reduce((total, point, index) => {
+    if (index === 0) return total;
+    const previous = path[index - 1];
+    return total + Math.hypot(point.x - previous.x, point.y - previous.y);
+  }, 0);
+
 export const SigilDrawing: React.FC<SigilDrawingProps> = ({
   isActive,
-  onSigilCompleted,
+  onDeactivate,
 }) => {
   const canvasRef = useRef<HTMLCanvasElement>(null);
-  const [isDrawing, setIsDrawing] = useState(false);
+  const isDrawingRef = useRef(false);
+  const pathRef = useRef<{ x: number; y: number }[]>([]);
   const [currentPath, setCurrentPath] = useState<{ x: number; y: number }[]>([]);
   const [sigils, setSigils] = useState<Sigil[]>([]);
 
   useEffect(() => {
     if (!isActive) {
-      // Clear sigils when deactivated
-      const canvas = canvasRef.current;
-      if (canvas) {
-        const ctx = canvas.getContext('2d');
-        if (ctx) ctx.clearRect(0, 0, canvas.width, canvas.height);
-      }
       setSigils([]);
       setCurrentPath([]);
-      setIsDrawing(false);
+      pathRef.current = [];
+      isDrawingRef.current = false;
     }
   }, [isActive]);
 
-  useEffect(() => {
+  // Le canvas est monté seulement quand la baguette est active : on le dimensionne ici.
+  useLayoutEffect(() => {
+    if (!isActive) return;
     const canvas = canvasRef.current;
     if (!canvas) return;
-    canvas.width = window.innerWidth;
-    canvas.height = window.innerHeight;
-  }, []);
+
+    const resize = () => {
+      const rect = canvas.getBoundingClientRect();
+      const dpr = Math.min(window.devicePixelRatio || 1, 2);
+      const width = Math.max(1, Math.round(rect.width));
+      const height = Math.max(1, Math.round(rect.height));
+      canvas.width = Math.round(width * dpr);
+      canvas.height = Math.round(height * dpr);
+      const ctx = canvas.getContext('2d');
+      if (ctx) ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+    };
+
+    resize();
+    window.addEventListener('resize', resize);
+    return () => window.removeEventListener('resize', resize);
+  }, [isActive]);
 
   useEffect(() => {
+    if (!isActive) return;
+    let animationId: number;
+
     const drawAll = () => {
       const canvas = canvasRef.current;
       if (!canvas) return;
       const ctx = canvas.getContext('2d');
       if (!ctx) return;
 
-      ctx.clearRect(0, 0, canvas.width, canvas.height);
+      const width = canvas.width;
+      const height = canvas.height;
+      ctx.clearRect(0, 0, width, height);
 
-      // Draw existing sigils
       sigils.forEach(sigil => {
         const age = Date.now() - sigil.createdAt;
-        const opacity = Math.max(0, 1 - age / 5000); // fade over 5 seconds
-
+        const opacity = Math.max(0, 1 - age / 5000);
         if (opacity <= 0) return;
 
         ctx.strokeStyle = sigil.type.color + Math.floor(opacity * 255).toString(16).padStart(2, '0');
@@ -85,7 +108,6 @@ export const SigilDrawing: React.FC<SigilDrawingProps> = ({
         }
         ctx.stroke();
 
-        // Draw symbol in middle
         if (sigil.path.length > 5) {
           const mid = sigil.path[Math.floor(sigil.path.length / 2)];
           ctx.font = '40px serif';
@@ -93,7 +115,6 @@ export const SigilDrawing: React.FC<SigilDrawingProps> = ({
         }
       });
 
-      // Draw current path
       if (currentPath.length > 0) {
         ctx.strokeStyle = '#fbbf24';
         ctx.lineCap = 'round';
@@ -109,81 +130,112 @@ export const SigilDrawing: React.FC<SigilDrawingProps> = ({
         }
         ctx.stroke();
       }
+
+      ctx.shadowBlur = 0;
+      animationId = requestAnimationFrame(drawAll);
     };
 
-    let animationId: number;
-    const animate = () => {
-      drawAll();
-      animationId = requestAnimationFrame(animate);
-    };
-    animationId = requestAnimationFrame(animate);
-
+    animationId = requestAnimationFrame(drawAll);
     return () => cancelAnimationFrame(animationId);
-  }, [sigils, currentPath]);
+  }, [isActive, sigils, currentPath]);
 
-  const handleMouseDown = (e: React.MouseEvent) => {
+  const pointFromEvent = (event: React.PointerEvent<HTMLCanvasElement>) => {
+    const rect = event.currentTarget.getBoundingClientRect();
+    return { x: event.clientX - rect.left, y: event.clientY - rect.top };
+  };
+
+  const handlePointerDown = (event: React.PointerEvent<HTMLCanvasElement>) => {
     if (!isActive) return;
-    setIsDrawing(true);
-    setCurrentPath([{ x: e.clientX, y: e.clientY }]);
+    event.preventDefault();
+    event.currentTarget.setPointerCapture(event.pointerId);
+    isDrawingRef.current = true;
+    const point = pointFromEvent(event);
+    pathRef.current = [point];
+    setCurrentPath([point]);
     audioManager.playWandSparkle();
   };
 
-  const handleMouseMove = (e: React.MouseEvent) => {
-    if (!isActive || !isDrawing) return;
-    setCurrentPath(prev => [...prev, { x: e.clientX, y: e.clientY }]);
+  const handlePointerMove = (event: React.PointerEvent<HTMLCanvasElement>) => {
+    if (!isActive || !isDrawingRef.current) return;
+    event.preventDefault();
+    const point = pointFromEvent(event);
+    pathRef.current = [...pathRef.current, point];
+    setCurrentPath(pathRef.current);
   };
 
-  const handleMouseUp = () => {
-    if (!isActive || !isDrawing) return;
-    setIsDrawing(false);
+  const finishStroke = () => {
+    if (!isDrawingRef.current) return;
+    isDrawingRef.current = false;
+    const path = pathRef.current;
+    pathRef.current = [];
 
-    if (currentPath.length > 10) {
-      // Random sigil type
+    if (path.length > 2 && strokeLength(path) >= MIN_STROKE_LENGTH) {
       const type = SIGIL_TYPES[Math.floor(Math.random() * SIGIL_TYPES.length)];
       const newSigil: Sigil = {
         id: `sigil-${Date.now()}`,
-        path: [...currentPath],
+        path,
         type,
         createdAt: Date.now()
       };
-      setSigils(prev => [...prev, newSigil]);
+      setSigils(prev => [...prev.filter(sigil => Date.now() - sigil.createdAt < 6000).slice(-7), newSigil]);
       audioManager.playSpellCast();
-      onSigilCompleted(type.name);
     }
+
     setCurrentPath([]);
+  };
+
+  const handlePointerUp = (event: React.PointerEvent<HTMLCanvasElement>) => {
+    if (event.currentTarget.hasPointerCapture(event.pointerId)) {
+      event.currentTarget.releasePointerCapture(event.pointerId);
+    }
+    finishStroke();
   };
 
   if (!isActive) return null;
 
   return (
-    <div
-      className="fixed inset-0 pointer-events-none z-50"
-      onMouseDown={handleMouseDown}
-      onMouseMove={handleMouseMove}
-      onMouseUp={handleMouseUp}
-      onMouseLeave={handleMouseUp}
-      style={{ touchAction: 'none' }}
-    >
-      <canvas
-        ref={canvasRef}
-        className="absolute inset-0 pointer-events-auto cursor-crosshair"
-      />
+    <div className="fixed inset-0 z-30 pointer-events-none">
+      <div
+        role="region"
+        aria-label="Atelier de sigils"
+        className="absolute inset-x-0 top-24 bottom-20 md:top-28 md:bottom-24"
+      >
+        <canvas
+          ref={canvasRef}
+          aria-label="Zone de tracé des sigils"
+          className="absolute inset-0 w-full h-full pointer-events-auto cursor-crosshair touch-none"
+          onPointerDown={handlePointerDown}
+          onPointerMove={handlePointerMove}
+          onPointerUp={handlePointerUp}
+          onPointerCancel={handlePointerUp}
+        />
 
-      <AnimatePresence>
-        {currentPath.length === 0 && (
-          <motion.div
-            initial={{ opacity: 0 }}
-            animate={{ opacity: 1 }}
-            exit={{ opacity: 0 }}
-            className="absolute top-4 left-1/2 -translate-x-1/2 px-4 py-2 rounded-xl bg-slate-950/90 border border-amber-500/50 text-amber-200 text-sm font-serif italic shadow-2xl shadow-amber-500/30 pointer-events-none"
+        <div className="absolute bottom-36 left-1/2 -translate-x-1/2 z-10 flex flex-col items-center gap-2 pointer-events-none">
+          <button
+            type="button"
+            onClick={onDeactivate}
+            className="pointer-events-auto min-h-11 px-4 py-2 rounded-xl bg-slate-950/90 hover:bg-slate-900 text-amber-200 border border-amber-500/50 text-sm font-sans font-bold shadow-lg shadow-amber-500/20 transition"
           >
-            ✦ Tracez un sigil dans l'air avec votre baguette ✦
-          </motion.div>
-        )}
-      </AnimatePresence>
+            Ranger la baguette
+          </button>
 
-      <div className="absolute bottom-4 right-4 px-3 py-2 rounded-xl bg-slate-950/80 border border-amber-500/30 text-amber-200 text-[10px] font-sans pointer-events-none">
-        Cliquez et maintenez pour dessiner
+          <AnimatePresence>
+            {currentPath.length === 0 && (
+              <motion.div
+                initial={{ opacity: 0 }}
+                animate={{ opacity: 1 }}
+                exit={{ opacity: 0 }}
+                className="px-4 py-2 rounded-xl bg-slate-950/90 border border-amber-500/50 text-amber-200 text-sm font-serif italic shadow-2xl shadow-amber-500/30 text-center"
+              >
+                ✦ Tracez un sigil dans l'air avec votre baguette ✦
+              </motion.div>
+            )}
+          </AnimatePresence>
+        </div>
+
+        <div className="absolute bottom-3 left-1/2 -translate-x-1/2 px-3 py-2 rounded-xl bg-slate-950/80 border border-amber-500/30 text-amber-200 text-[10px] font-sans pointer-events-none text-center hidden sm:block">
+          Tracez avec le doigt ou la souris, puis relâchez
+        </div>
       </div>
     </div>
   );

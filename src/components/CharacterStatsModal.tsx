@@ -9,7 +9,17 @@ interface CharacterStatsModalProps {
   onClose: () => void;
   character: Character;
   setCharacter: React.Dispatch<React.SetStateAction<Character>>;
+  onResetGame: () => void;
 }
+
+const STAT_LABELS: Record<keyof CharacterStats, string> = {
+  sagesse: 'Sagesse Arcanique',
+  magie: 'Magie',
+  intelligence: 'Intelligence',
+  perception: 'Perception Astrale',
+  charisme: 'Charisme',
+  chance: 'Chance Fatidique'
+};
 
 const STAT_ICONS: Record<keyof CharacterStats, React.ReactNode> = {
   sagesse: <Sparkles className="w-5 h-5 text-amber-400" />,
@@ -34,6 +44,7 @@ export const CharacterStatsModal: React.FC<CharacterStatsModalProps> = ({
   onClose,
   character,
   setCharacter,
+  onResetGame,
 }) => {
   const [tempStats, setTempStats] = React.useState<CharacterStats>(character.stats);
   const [pointsToSpend, setPointsToSpend] = React.useState(character.essencePoints);
@@ -134,7 +145,7 @@ export const CharacterStatsModal: React.FC<CharacterStatsModalProps> = ({
                       </div>
                       <div>
                         <h3 className="text-lg font-bold text-slate-100 capitalize font-serif">
-                          {stat}
+                          {STAT_LABELS[stat]}
                         </h3>
                         <p className="text-[10px] text-slate-400 font-sans italic leading-tight">
                           {STAT_DESCRIPTIONS[stat]}
@@ -196,24 +207,37 @@ export const CharacterStatsModal: React.FC<CharacterStatsModalProps> = ({
         </div>
 
         {/* Footer Buttons */}
-        <div className="px-6 py-4 bg-slate-950/80 border-t border-slate-800 flex items-center justify-end space-x-3">
+        <div className="px-6 py-4 bg-slate-950/80 border-t border-slate-800 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
           <button
-            onClick={cancelChanges}
-            className="min-h-11 px-5 py-2 rounded-xl bg-slate-900 text-slate-400 hover:bg-slate-800 hover:text-slate-200 transition font-sans font-bold text-sm border border-slate-700"
+            type="button"
+            onClick={() => {
+              if (window.confirm('Effacer la sauvegarde et recommencer l\'aventure depuis le début ?')) {
+                onResetGame();
+              }
+            }}
+            className="min-h-11 w-full sm:w-auto px-3 py-2 rounded-xl bg-rose-950/60 text-rose-300 hover:bg-rose-900/70 transition font-sans font-bold text-xs border border-rose-700/60"
           >
-            Annuler
+            Réinitialiser la partie
           </button>
-          <button
-            onClick={saveChanges}
-            disabled={totalSpent === 0}
-            className={`min-h-11 px-6 py-2 rounded-xl font-sans font-bold text-sm transition ${
-              totalSpent > 0
-                ? 'bg-gradient-to-r from-amber-600 to-yellow-600 text-slate-950 shadow-lg shadow-amber-500/40 hover:scale-105'
-                : 'bg-slate-800 text-slate-500 cursor-not-allowed'
-            }`}
-          >
-            Confirmer les changements
-          </button>
+          <div className="flex flex-col sm:flex-row sm:items-center gap-2 sm:gap-3 w-full sm:w-auto">
+            <button
+              onClick={cancelChanges}
+              className="min-h-11 w-full sm:w-auto px-5 py-2 rounded-xl bg-slate-900 text-slate-400 hover:bg-slate-800 hover:text-slate-200 transition font-sans font-bold text-sm border border-slate-700"
+            >
+              Annuler
+            </button>
+            <button
+              onClick={saveChanges}
+              disabled={totalSpent === 0}
+              className={`min-h-11 w-full sm:w-auto px-6 py-2 rounded-xl font-sans font-bold text-sm transition ${
+                totalSpent > 0
+                  ? 'bg-gradient-to-r from-amber-600 to-yellow-600 text-slate-950 shadow-lg shadow-amber-500/40 hover:scale-105'
+                  : 'bg-slate-800 text-slate-500 cursor-not-allowed'
+              }`}
+            >
+              Confirmer les changements
+            </button>
+          </div>
         </div>
       </motion.div>
     </div>

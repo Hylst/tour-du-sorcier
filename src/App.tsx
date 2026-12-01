@@ -1,4 +1,4 @@
-import { useState, useEffect, useCallback } from 'react';
+import { useState, useEffect, useCallback, useRef } from 'react';
 import { MotionConfig } from 'framer-motion';
 import { Navbar } from './components/Navbar';
 import { TowerScene } from './components/TowerScene';
@@ -19,45 +19,33 @@ import { RitualModal } from './components/RitualModal';
 import { FamiliarCompanion } from './components/FamiliarCompanion';
 import { SigilDrawing } from './components/SigilDrawing';
 import { CauldronSmoke } from './components/CauldronSmoke';
-import { Ingredient, PotionRecipe, Quest, INITIAL_QUESTS, PROPHECIES } from './data/fantasyData';
-import { AstralEntity, Character, INITIAL_ARTIFACTS, INITIAL_ASTRAL_ENTITIES, INITIAL_SPELLS, XP_TABLE } from './data/rpgSystem';
+import { Ingredient, PotionRecipe, Quest, INITIAL_QUESTS, INITIAL_RECIPES, PROPHECIES } from './data/fantasyData';
+import { AstralEntity, Character, CharacterStats, INITIAL_ARTIFACTS, INITIAL_ASTRAL_ENTITIES, SPELL_UNLOCK_LEVELS, XP_TABLE, createInitialCharacter } from './data/rpgSystem';
 import { TalentNode, Ritual, INITIAL_TALENTS, INITIAL_RITUALS, FAMILIAR_NAMES } from './data/esotericData';
+import { clearGameSave, createIngredientStock, loadGame, saveGame } from './utils/saveGame';
 import confetti from 'canvas-confetti';
 import './wizard-tower.css';
 import { audioManager } from './utils/audio';
 
-const createInitialCharacter = (): Character => ({
-  name: 'Aethelgard',
-  title: 'Apprenti Sorcier',
-  level: 1,
-  experience: 0,
-  experienceToNextLevel: XP_TABLE(1),
-  mana: 50,
-  maxMana: 50,
-  health: 100,
-  maxHealth: 100,
-  goldSouls: 50,
-  stats: {
-    sagesse: 10,
-    magie: 8,
-    intelligence: 10,
-    perception: 5,
-    charisme: 7,
-    chance: 5
-  },
-  equipped: {
-    ring: null,
-    amulet: null,
-    cloak: null,
-    tome: null
-  },
-  inventory: INITIAL_ARTIFACTS.filter(a => a.slot === 'consumable' || a.id === 'potion_mana'),
-  knownSpells: INITIAL_SPELLS,
-  activeBuffs: [],
-  essencePoints: 5
-});
+type QuestReward =
+  | { kind: 'experience'; amount: number }
+  | { kind: 'stat'; stat: keyof CharacterStats; amount: number }
+  | { kind: 'unlock_recipe'; recipeId: string }
+  | { kind: 'consumable'; artifactId: string };
+
+const QUEST_REWARDS: Record<string, QuestReward[]> = {
+  quest_music: [{ kind: 'experience', amount: 20 }],
+  quest_book: [{ kind: 'experience', amount: 50 }],
+  quest_brew: [{ kind: 'unlock_recipe', recipeId: 'potion_wisdom' }],
+  quest_crystal: [
+    { kind: 'stat', stat: 'sagesse', amount: 2 },
+    { kind: 'consumable', artifactId: 'potion_health' }
+  ]
+};
 
 export default function App() {
+  const [restored] = useState(() => loadGame());
+
   // Game Modals States
   const [isBooksOpen, setIsBooksOpen] = useState<boolean>(false);
   const [selectedBookId, setSelectedBookId] = useState<string | null>(null);
@@ -75,19 +63,28 @@ export default function App() {
 
   // Magic Interactive States
   const [cauldronIngredients, setCauldronIngredients] = useState<Ingredient[]>([]);
-  const [activePotion, setActivePotion] = useState<PotionRecipe | null>(null);
+  const [activePotion, setActivePotion] = useState<PotionRecipe | null>(() => restored?.activePotion ?? null);
   const [isWandActive, setIsWandActive] = useState<boolean>(false);
   const [isFamiliarActive, setIsFamiliarActive] = useState<boolean>(false);
   const [familiarName, setFamiliarName] = useState<string>('Noctis');
   const [currentProphecy, setCurrentProphecy] = useState<string>(PROPHECIES[0]);
-  const [quests, setQuests] = useState<Quest[]>(INITIAL_QUESTS);
+  const [quests, setQuests] = useState<Quest[]>(() => restored?.quests ?? INITIAL_QUESTS.map(quest => ({ ...quest })));
   const [isMusicPlaying, setIsMusicPlaying] = useState<boolean>(false);
-  const [character, setCharacter] = useState<Character>(createInitialCharacter());
+  const [character, setCharacter] = useState<Character>(() => restored?.character ?? createInitialCharacter());
   const [combatEntity, setCombatEntity] = useState<AstralEntity | null>(null);
-  const [entities, setEntities] = useState<AstralEntity[]>([...INITIAL_ASTRAL_ENTITIES]);
+  const [entities, setEntities] = useState<AstralEntity[]>(() => restored?.entities ?? INITIAL_ASTRAL_ENTITIES.map(entity => ({ ...entity })));
   const [discoveredArtifacts] = useState(INITIAL_ARTIFACTS);
-  const [talents, setTalents] = useState<TalentNode[]>(INITIAL_TALENTS);
-  const [rituals, setRituals] = useState<Ritual[]>(INITIAL_RITUALS);
+  const [talents, setTalents] = useState<TalentNode[]>(() => restored?.talents ?? INITIAL_TALENTS.map(talent => ({ ...talent })));
+  const [rituals, setRituals] = useState<Ritual[]>(() => restored?.rituals ?? INITIAL_RITUALS.map(ritual => ({ ...ritual })));
+  const [recipes, setRecipes] = useState<PotionRecipe[]>(() => restored?.recipes ?? INITIAL_RECIPES.map(recipe => ({ ...recipe })));
+  const [ingredientStock, setIngredientStock] = useState<Record<string, number>>(
+    () => restored?.ingredientStock ?? createIngredientStock()
+  );
+
+  const claimedQuestsRef = useRef<Set<string>>(
+    new Set((restored?.quests ?? INITIAL_QUESTS).filter(quest => quest.completed).map(quest => quest.id))
+  );
+  const saveTimerRef = useRef<number | null>(null);
 
   const closeAllModals = useCallback(() => {
     setIsBooksOpen(false);
@@ -107,7 +104,9 @@ export default function App() {
 
   useEffect(() => {
     const handleEscape = (event: KeyboardEvent) => {
-      if (event.key === 'Escape') closeAllModals();
+      if (event.key !== 'Escape') return;
+      setIsWandActive(false);
+      closeAllModals();
     };
     window.addEventListener('keydown', handleEscape);
     return () => window.removeEventListener('keydown', handleEscape);
@@ -147,8 +146,74 @@ export default function App() {
     }
   }, [character.experience, character.experienceToNextLevel, character.level]);
 
+  // Déblocage des sorts par le niveau (Portail du Vide, Souffle du Phénix)
+  useEffect(() => {
+    setCharacter(prev => {
+      let changed = false;
+      const knownSpells = prev.knownSpells.map(spell => {
+        const unlockLevel = SPELL_UNLOCK_LEVELS[spell.id];
+        if (!spell.unlocked && unlockLevel !== undefined && prev.level >= unlockLevel) {
+          changed = true;
+          return { ...spell, unlocked: true };
+        }
+        return spell;
+      });
+      return changed ? { ...prev, knownSpells } : prev;
+    });
+  }, [character.level]);
+
+  // Sauvegarde locale versionnée (hors état transitoire des modales)
+  useEffect(() => {
+    if (saveTimerRef.current !== null) window.clearTimeout(saveTimerRef.current);
+    saveTimerRef.current = window.setTimeout(() => {
+      saveTimerRef.current = null;
+      saveGame({ character, quests, talents, rituals, recipes, entities, activePotion, ingredientStock });
+    }, 300);
+    return () => {
+      if (saveTimerRef.current !== null) {
+        window.clearTimeout(saveTimerRef.current);
+        saveTimerRef.current = null;
+      }
+    };
+  }, [character, quests, talents, rituals, recipes, entities, activePotion, ingredientStock]);
+
   // Quest Helper Validation
+  const grantQuestRewards = useCallback((questId: string) => {
+    const rewards = QUEST_REWARDS[questId] ?? [];
+
+    rewards.forEach(reward => {
+      if (reward.kind === 'experience') {
+        setCharacter(prev => ({ ...prev, experience: prev.experience + reward.amount }));
+        return;
+      }
+      if (reward.kind === 'stat') {
+        setCharacter(prev => ({
+          ...prev,
+          stats: { ...prev.stats, [reward.stat]: prev.stats[reward.stat] + reward.amount }
+        }));
+        return;
+      }
+      if (reward.kind === 'unlock_recipe') {
+        setRecipes(prev => prev.map(recipe =>
+          recipe.id === reward.recipeId ? { ...recipe, unlocked: true } : recipe
+        ));
+        return;
+      }
+      const artifact = INITIAL_ARTIFACTS.find(entry => entry.id === reward.artifactId);
+      if (!artifact) return;
+      setCharacter(prev => {
+        const owned = prev.inventory.some(item => item.id === artifact.id)
+          || Object.values(prev.equipped).some(item => item?.id === artifact.id);
+        if (owned) return prev;
+        return { ...prev, inventory: [...prev.inventory, { ...artifact, discovered: true }] };
+      });
+    });
+  }, []);
+
   const completeQuest = useCallback((questId: string) => {
+    if (claimedQuestsRef.current.has(questId)) return;
+    claimedQuestsRef.current.add(questId);
+    grantQuestRewards(questId);
     setQuests(prevQuests =>
       prevQuests.map(q => {
         if (q.id === questId && !q.completed) {
@@ -157,7 +222,7 @@ export default function App() {
         return q;
       })
     );
-  }, []);
+  }, [grantQuestRewards]);
 
   useEffect(() => {
     if (isMusicPlaying) completeQuest('quest_music');
@@ -166,10 +231,6 @@ export default function App() {
   useEffect(() => {
     if (isBooksOpen) completeQuest('quest_book');
   }, [isBooksOpen, completeQuest]);
-
-  useEffect(() => {
-    if (activePotion) completeQuest('quest_brew');
-  }, [activePotion, completeQuest]);
 
   useEffect(() => {
     if (isProphecyOpen) completeQuest('quest_crystal');
@@ -201,17 +262,15 @@ export default function App() {
     }
   };
 
-  const handleFinishBrew = (recipe: PotionRecipe) => {
+  const handleFinishBrew = useCallback((recipe: PotionRecipe) => {
     setActivePotion(recipe);
     setCauldronIngredients([]);
     setIsIngredientsOpen(false);
 
-    setCharacter(prev => ({
-      ...prev,
-      experience: prev.experience + 30,
-      goldSouls: prev.goldSouls + 10
-    }));
-  };
+    if (recipe.id === 'potion_levitation') {
+      completeQuest('quest_brew');
+    }
+  }, [completeQuest]);
 
   const handleConsultCrystal = () => {
     const randomText = PROPHECIES[Math.floor(Math.random() * PROPHECIES.length)];
@@ -250,50 +309,68 @@ export default function App() {
         const artifact = discoveredArtifacts.find(a => a.id === artifactId);
         if (artifact) {
           setCharacter(prev => {
-            if (prev.inventory.find(a => a.id === artifact.id)) return prev;
-            return { ...prev, inventory: [...prev.inventory, artifact] };
+            const owned = prev.inventory.some(a => a.id === artifact.id)
+              || Object.values(prev.equipped).some(item => item?.id === artifact.id);
+            if (owned) return prev;
+            return { ...prev, inventory: [...prev.inventory, { ...artifact, discovered: true }] };
           });
         }
       });
     }
   };
 
-  const handleSigilCompleted = (_sigilName: string) => {
-    setCharacter(prev => ({
-      ...prev,
-      experience: prev.experience + 5,
-      goldSouls: prev.goldSouls + 2
-    }));
-    completeQuest('quest_book');
+  const handleRitualComplete = (ritual: Ritual) => {
+    // Les composants sont consommés une seule fois, à l'accomplissement du rituel.
+    setIngredientStock(prev => {
+      const next = { ...prev };
+      ritual.requiredIngredients.forEach(id => {
+        next[id] = Math.max(0, (next[id] ?? 0) - 1);
+      });
+      return next;
+    });
+
+    setCharacter(prev => {
+      const next: Character = { ...prev, stats: { ...prev.stats } };
+      if (ritual.reward.experience) next.experience += ritual.reward.experience;
+      if (ritual.reward.goldSouls) next.goldSouls += ritual.reward.goldSouls;
+
+      const boosts = ritual.reward.permanentBuff?.statBoosts;
+      if (boosts) {
+        next.stats.magie += boosts.magic ?? 0;
+        next.stats.sagesse += boosts.wisdom ?? 0;
+        next.stats.intelligence += boosts.intelligence ?? 0;
+        next.stats.perception += boosts.perception ?? 0;
+      }
+
+      if (ritual.reward.artifact) {
+        const artifact = discoveredArtifacts.find(a => a.id === ritual.reward.artifact);
+        if (artifact) {
+          const owned = next.inventory.some(a => a.id === artifact.id)
+            || Object.values(next.equipped).some(item => item?.id === artifact.id);
+          if (!owned) next.inventory = [...next.inventory, { ...artifact, discovered: true }];
+        }
+      }
+
+      return next;
+    });
   };
 
-  const handleRitualComplete = (ritual: Ritual) => {
-    if (ritual.reward.experience) {
-      setCharacter(prev => ({ ...prev, experience: prev.experience + ritual.reward.experience! }));
-    }
-    if (ritual.reward.goldSouls) {
-      setCharacter(prev => ({ ...prev, goldSouls: prev.goldSouls + ritual.reward.goldSouls! }));
-    }
-    if (ritual.reward.permanentBuff) {
-      const buff = ritual.reward.permanentBuff;
-      // Apply permanent buff
-      setCharacter(prev => {
-        let newStats = { ...prev.stats };
-        if (buff.statBoosts) {
-          if (buff.statBoosts.magic) newStats.magie += buff.statBoosts.magic;
-          if (buff.statBoosts.wisdom) newStats.sagesse += buff.statBoosts.wisdom;
-          if (buff.statBoosts.intelligence) newStats.intelligence += buff.statBoosts.intelligence;
-          if (buff.statBoosts.perception) newStats.perception += buff.statBoosts.perception;
-        }
-        return { ...prev, stats: newStats };
-      });
-    }
-    if (ritual.reward.artifact) {
-      const artifact = discoveredArtifacts.find(a => a.id === ritual.reward.artifact);
-      if (artifact && !character.inventory.find(a => a.id === artifact.id)) {
-        setCharacter(prev => ({ ...prev, inventory: [...prev.inventory, artifact] }));
-      }
-    }
+  const handleResetGame = () => {
+    clearGameSave();
+    claimedQuestsRef.current = new Set();
+    setCharacter(createInitialCharacter());
+    setQuests(INITIAL_QUESTS.map(quest => ({ ...quest })));
+    setTalents(INITIAL_TALENTS.map(talent => ({ ...talent })));
+    setRituals(INITIAL_RITUALS.map(ritual => ({ ...ritual })));
+    setRecipes(INITIAL_RECIPES.map(recipe => ({ ...recipe })));
+    setEntities(INITIAL_ASTRAL_ENTITIES.map(entity => ({ ...entity })));
+    setIngredientStock(createIngredientStock());
+    setActivePotion(null);
+    setCauldronIngredients([]);
+    setIsWandActive(false);
+    setCombatEntity(null);
+    closeAllModals();
+    audioManager.playPageTurn();
   };
 
   return (
@@ -330,6 +407,7 @@ export default function App() {
         cauldronIngredients={cauldronIngredients}
         onFinishBrew={handleFinishBrew}
         activePotion={activePotion}
+        recipes={recipes}
         onToggleWand={handleToggleWand}
         isWandActive={isWandActive}
         onOpenEntities={() => setIsEntitiesPanelOpen(true)}
@@ -347,7 +425,7 @@ export default function App() {
       {/* Sigil Drawing Canvas (when wand active) */}
       <SigilDrawing
         isActive={isWandActive}
-        onSigilCompleted={handleSigilCompleted}
+        onDeactivate={() => setIsWandActive(false)}
       />
 
       {/* Familiar Companion */}
@@ -423,6 +501,7 @@ export default function App() {
         onClose={() => setIsStatsOpen(false)}
         character={character}
         setCharacter={setCharacter}
+        onResetGame={handleResetGame}
       />
 
       <AstralEntitiesPanel
@@ -469,7 +548,8 @@ export default function App() {
         onClose={() => setIsRitualsOpen(false)}
         rituals={rituals}
         setRituals={setRituals}
-        characterLevel={character.level}
+        character={character}
+        ingredientStock={ingredientStock}
         onComplete={handleRitualComplete}
       />
     </div>

@@ -35,6 +35,7 @@ export interface GrimoireSpell {
   incantation: string;
   effect: string;
   damage?: number;
+  heal?: number;
   cooldown: number;
 }
 
@@ -148,6 +149,16 @@ export const INITIAL_ARTIFACTS: Artifact[] = [
     discovered: true
   },
   {
+    id: 'potion_health',
+    name: "Élixir de Vitalité",
+    icon: '❤️',
+    rarity: 'commun',
+    description: "Un baume écarlate infusé de sève de mandragore. Referme les plaies et ranime l'ardeur.",
+    slot: 'consumable',
+    effect: 'Restaure 35 points de Vitalité',
+    discovered: true
+  },
+  {
     id: 'crystal_soul',
     name: "Cristal d'Âme Enchanté",
     icon: '🔷',
@@ -183,6 +194,7 @@ export const INITIAL_SPELLS: GrimoireSpell[] = [
     unlocked: true,
     incantation: "Lumina de caelis, sana animam meam.",
     effect: "Restaure 25 points de santé.",
+    heal: 25,
     cooldown: 3
   },
   {
@@ -213,6 +225,11 @@ export const INITIAL_SPELLS: GrimoireSpell[] = [
   }
 ];
 
+export const SPELL_UNLOCK_LEVELS: Record<string, number> = {
+  spell_void_gate: 6,
+  spell_phoenix_breath: 10
+};
+
 export const INITIAL_ASTRAL_ENTITIES: AstralEntity[] = [
   {
     id: 'entity_wraith_initiate',
@@ -237,10 +254,10 @@ export const INITIAL_ASTRAL_ENTITIES: AstralEntity[] = [
     nature: 'céleste',
     description: "Entité bénie née de la lumière d'étoiles lointaines. Juge les âmes impures.",
     icon: '👼',
-    maxHealth: 120,
-    currentHealth: 120,
-    attackPower: 18,
-    defensePower: 10,
+    maxHealth: 100,
+    currentHealth: 100,
+    attackPower: 14,
+    defensePower: 8,
     weaknesses: ['ombre', 'vide'],
     resistances: ['lumière', 'étoile'],
     rewards: { xp: 200, goldSouls: 50, artifacts: ['amulet_cosmic_order'] },
@@ -253,10 +270,10 @@ export const INITIAL_ASTRAL_ENTITIES: AstralEntity[] = [
     nature: 'abyssale',
     description: "Existence antinomique tissée dans les plis du néant. Suggère la folie par son silence.",
     icon: '🕷️',
-    maxHealth: 200,
-    currentHealth: 200,
-    attackPower: 30,
-    defensePower: 20,
+    maxHealth: 180,
+    currentHealth: 180,
+    attackPower: 26,
+    defensePower: 18,
     weaknesses: ['lumière', 'étoile'],
     resistances: ['ombre', 'vide', 'eau'],
     rewards: { xp: 500, goldSouls: 120, artifacts: ['tome_primordial', 'crystal_soul'] },
@@ -269,10 +286,10 @@ export const INITIAL_ASTRAL_ENTITIES: AstralEntity[] = [
     nature: 'draconique',
     description: "Gardien ancestral de la tour. Son souffle réduit les montagnes en verre fumant.",
     icon: '🐉',
-    maxHealth: 320,
-    currentHealth: 320,
-    attackPower: 45,
-    defensePower: 28,
+    maxHealth: 300,
+    currentHealth: 300,
+    attackPower: 32,
+    defensePower: 22,
     weaknesses: ['eau', 'ombre'],
     resistances: ['feu', 'terre'],
     rewards: { xp: 1200, goldSouls: 350, artifacts: ['ring_dragon_blood', 'cloak_night_sky'] },
@@ -283,3 +300,34 @@ export const INITIAL_ASTRAL_ENTITIES: AstralEntity[] = [
 export const XP_TABLE = (level: number): number => {
   return Math.floor(100 * Math.pow(1.4, level - 1));
 };
+
+export const createInitialCharacter = (): Character => ({
+  name: 'Aethelgard',
+  title: 'Apprenti Sorcier',
+  level: 1,
+  experience: 0,
+  experienceToNextLevel: XP_TABLE(1),
+  mana: 50,
+  maxMana: 50,
+  health: 100,
+  maxHealth: 100,
+  goldSouls: 50,
+  stats: {
+    sagesse: 10,
+    magie: 8,
+    intelligence: 10,
+    perception: 5,
+    charisme: 7,
+    chance: 5
+  },
+  equipped: {
+    ring: null,
+    amulet: null,
+    cloak: null,
+    tome: null
+  },
+  inventory: INITIAL_ARTIFACTS.filter(a => a.id === 'potion_mana').map(a => ({ ...a })),
+  knownSpells: INITIAL_SPELLS.map(s => ({ ...s })),
+  activeBuffs: [],
+  essencePoints: 5
+});

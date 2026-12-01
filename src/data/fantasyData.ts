@@ -241,28 +241,28 @@ export const INITIAL_QUESTS: Quest[] = [
     title: "Éveiller la Magie Sonore",
     description: "Activez la musique d'ambiance de la tour en cliquant sur le bouton audio.",
     completed: false,
-    reward: "Ambiance immersive débloquée"
+    reward: "+20 Poussière d'Expérience"
   },
   {
     id: 'quest_book',
     title: "Soif de Savoir",
     description: "Ouvrez et consultez au moins un des grimoires flottants pour étudier les formules alchimiques.",
     completed: false,
-    reward: "+50 Poussières d'Expérience"
+    reward: "+50 Poussière d'Expérience"
   },
   {
     id: 'quest_brew',
     title: "Premier Chaudron",
     description: "Jetez 3 ingrédients dans le chaudron et réussissez la Potion de Lévitation Stellaire.",
     completed: false,
-    reward: "Recette de Clairvoyance révélée"
+    reward: "Recette du Nectar de Clairvoyance révélée"
   },
   {
     id: 'quest_crystal',
     title: "Voix du Destin",
     description: "Consultez la Boule de Cristal pour entendre sa résonance et lire une prophétie.",
     completed: false,
-    reward: "+100 Sagesse Magique"
+    reward: "+2 Sagesse Arcanique et un Élixir de Vitalité"
   }
 ];
 

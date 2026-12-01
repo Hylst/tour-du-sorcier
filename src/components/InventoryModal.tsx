@@ -48,6 +48,9 @@ export const InventoryModal: React.FC<InventoryModalProps> = ({
         if (artifact.id === 'potion_mana') {
           mana = Math.min(prev.maxMana, prev.mana + 30);
         }
+        if (artifact.id === 'potion_health') {
+          health = Math.min(prev.maxHealth, prev.health + 35);
+        }
         return { ...prev, inventory: updatedInventory, mana, health };
       });
       return;
@@ -135,15 +138,15 @@ export const InventoryModal: React.FC<InventoryModalProps> = ({
 
         {/* Tabs */}
         <div className="flex px-6 py-3 bg-slate-950/60 border-b border-slate-800 space-x-2">
-          {[
+          {([
             { id: 'equipment', label: 'Équipement', icon: <Shield className="w-4 h-4" /> },
             { id: 'inventory', label: 'Sac à dos', icon: <Package className="w-4 h-4" /> },
             { id: 'relics', label: 'Reliques', icon: <Gem className="w-4 h-4" /> }
-          ].map(tab => (
+          ] as const).map(tab => (
             <button
               key={tab.id}
               onClick={() => {
-                setActiveTab(tab.id as any);
+                setActiveTab(tab.id);
                 audioManager.playPageTurn();
               }}
               className={`flex items-center space-x-1.5 px-3 sm:px-4 py-2 min-h-11 rounded-xl text-xs sm:text-sm font-bold font-sans whitespace-nowrap transition ${

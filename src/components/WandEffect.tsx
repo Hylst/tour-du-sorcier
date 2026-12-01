@@ -23,7 +23,7 @@ export const WandEffect: React.FC<WandEffectProps> = ({ isActive }) => {
       return;
     }
 
-    const handleMouseMove = (e: MouseEvent) => {
+    const handleMouseMove = (e: PointerEvent) => {
       // Create a new magic sparkle occasionally on mouse move
       if (Math.random() > 0.4) {
         const colors = ['#FDE047', '#38BDF8', '#D946EF', '#A855F7', '#ec4899'];
@@ -40,7 +40,7 @@ export const WandEffect: React.FC<WandEffectProps> = ({ isActive }) => {
       }
     };
 
-    const handleClick = (e: MouseEvent) => {
+    const handleClick = (e: PointerEvent) => {
       // Generate explosion of magic sparkles on click
       const colors = ['#FDE047', '#38BDF8', '#D946EF', '#A855F7', '#34d399', '#fbbf24'];
       const newSparkles: Sparkle[] = [];
@@ -59,12 +59,12 @@ export const WandEffect: React.FC<WandEffectProps> = ({ isActive }) => {
       setSparkles(prev => [...prev.slice(-40), ...newSparkles]);
     };
 
-    window.addEventListener('mousemove', handleMouseMove);
-    window.addEventListener('click', handleClick);
+    window.addEventListener('pointermove', handleMouseMove);
+    window.addEventListener('pointerdown', handleClick);
 
     return () => {
-      window.removeEventListener('mousemove', handleMouseMove);
-      window.removeEventListener('click', handleClick);
+      window.removeEventListener('pointermove', handleMouseMove);
+      window.removeEventListener('pointerdown', handleClick);
     };
   }, [isActive]);
 

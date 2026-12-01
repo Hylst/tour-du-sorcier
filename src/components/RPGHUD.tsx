@@ -93,7 +93,7 @@ export const RPGHUD: React.FC<RPGHUDProps> = ({
             <div className="flex items-center justify-between text-[10px] font-bold uppercase tracking-wider">
               <span className="text-purple-400 flex items-center space-x-1">
                 <Sparkles className="w-3 h-3" />
-                <span>Sagesse Arcanique</span>
+                <span>Poussière d'Expérience</span>
               </span>
               <span className="text-slate-300 font-sans">
                 {character.experience} / {character.experienceToNextLevel}

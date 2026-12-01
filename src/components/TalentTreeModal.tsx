@@ -2,6 +2,7 @@ import React from 'react';
 import { motion } from 'framer-motion';
 import { X, Star, Lock, CheckCircle2, Circle, Sparkles, Eye, Heart, Flame, Wand2 } from 'lucide-react';
 import { TalentNode } from '../data/esotericData';
+import { Character } from '../data/rpgSystem';
 import { audioManager } from '../utils/audio';
 import confetti from 'canvas-confetti';
 
@@ -12,9 +13,21 @@ interface TalentTreeModalProps {
   setTalents: React.Dispatch<React.SetStateAction<TalentNode[]>>;
   availablePoints: number;
   setAvailablePoints: React.Dispatch<React.SetStateAction<number>>;
-  character: any;
-  setCharacter: React.Dispatch<React.SetStateAction<any>>;
+  character: Character;
+  setCharacter: React.Dispatch<React.SetStateAction<Character>>;
 }
+
+const EFFECT_LABELS: Record<string, string> = {
+  manaBonus: 'Éther max',
+  healthBonus: 'Vitalité max',
+  magicBonus: 'Magie',
+  wisdomBonus: 'Sagesse',
+  perceptionBonus: 'Perception',
+  charismeBonus: 'Charisme',
+  spellDamageBonus: 'Dégâts des sorts',
+  critChanceBonus: 'Chance critique',
+  manaRegenBonus: 'Régénération d\'éther'
+};
 
 const BRANCH_COLORS: Record<string, { border: string; bg: string; text: string; glow: string; icon: React.ReactNode }> = {
   'élémentaire': { border: 'border-rose-500/40', bg: 'bg-rose-950/30', text: 'text-rose-200', glow: 'shadow-rose-500/30', icon: <Flame className="w-5 h-5" /> },
@@ -67,7 +80,7 @@ export const TalentTreeModal: React.FC<TalentTreeModalProps> = ({
     setTalents(prev => prev.map(t => t.id === talent.id ? { ...t, unlocked: true } : t));
 
     // Apply effects to character
-    setCharacter((prev: any) => {
+    setCharacter((prev: Character) => {
       let newStats = { ...prev.stats };
       let newMaxMana = prev.maxMana;
       let newMaxHealth = prev.maxHealth;
@@ -151,7 +164,7 @@ export const TalentTreeModal: React.FC<TalentTreeModalProps> = ({
           <div className="flex items-center space-x-2 px-5 py-2 bg-gradient-to-r from-amber-900/60 to-yellow-900/60 rounded-2xl border border-amber-500/50 shadow-lg">
             <Sparkles className="w-5 h-5 text-amber-300 animate-pulse" />
             <span className="text-base font-bold text-amber-200 font-sans">
-              {availablePoints} Point{availablePoints > 1 ? 's' : ''} d'Éveil
+              {availablePoints} Point{availablePoints > 1 ? 's' : ''} d'Essence
             </span>
           </div>
         </div>
@@ -220,7 +233,7 @@ export const TalentTreeModal: React.FC<TalentTreeModalProps> = ({
                               </p>
                               <div className="flex items-center justify-between mt-1.5">
                                 <span className="text-[9px] uppercase font-bold text-slate-500 tracking-wider">
-                                  Tier {talent.tier} • {TIER_LABELS[talent.tier]}
+                                  Palier {talent.tier} • {TIER_LABELS[talent.tier]}
                                 </span>
                                 <span className={`text-[10px] font-bold px-1.5 py-0.5 rounded ${
                                   talent.unlocked
@@ -270,7 +283,7 @@ export const TalentTreeModal: React.FC<TalentTreeModalProps> = ({
               <div className="flex flex-wrap gap-1">
                 {Object.entries(selectedNode.effect).map(([stat, value]) => (
                   <span key={stat} className="px-2 py-0.5 bg-emerald-500/15 border border-emerald-500/30 rounded text-[10px] font-bold text-emerald-300">
-                    +{value} {stat.replace('Bonus', '')}
+                    +{value} {EFFECT_LABELS[stat] ?? stat}
                   </span>
                 ))}
               </div>

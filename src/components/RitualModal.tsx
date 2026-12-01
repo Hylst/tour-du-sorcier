@@ -1,7 +1,9 @@
 import React from 'react';
 import { motion } from 'framer-motion';
-import { X, Sparkles, Wand2, Droplets, Moon, Star, CheckCircle2, Lock } from 'lucide-react';
+import { X, Sparkles, Wand2, Droplets, Moon, Star, CheckCircle2, Lock, Flame } from 'lucide-react';
 import { Ritual } from '../data/esotericData';
+import { INGREDIENTS } from '../data/fantasyData';
+import { Character } from '../data/rpgSystem';
 import { audioManager } from '../utils/audio';
 import confetti from 'canvas-confetti';
 
@@ -10,7 +12,8 @@ interface RitualModalProps {
   onClose: () => void;
   rituals: Ritual[];
   setRituals: React.Dispatch<React.SetStateAction<Ritual[]>>;
-  characterLevel: number;
+  character: Character;
+  ingredientStock: Record<string, number>;
   onComplete: (ritual: Ritual) => void;
 }
 
@@ -21,72 +24,203 @@ const STEP_ICONS: Record<string, React.ReactNode> = {
   'drawing': <Sparkles className="w-4 h-4 text-amber-400" />
 };
 
+const TRACE_TARGET = 180;
+const MEDITATION_SECONDS = 3;
+
+const ingredientName = (id: string): string =>
+  INGREDIENTS.find(ingredient => ingredient.id === id)?.name ?? id;
+
+const ingredientIcon = (id: string): string =>
+  INGREDIENTS.find(ingredient => ingredient.id === id)?.icon ?? '•';
+
 export const RitualModal: React.FC<RitualModalProps> = ({
   isOpen,
   onClose,
   rituals,
   setRituals,
-  characterLevel,
+  character,
+  ingredientStock,
   onComplete,
 }) => {
   const [selectedRitual, setSelectedRitual] = React.useState<Ritual | null>(null);
   const [currentStep, setCurrentStep] = React.useState(0);
-  const [completedSteps, setCompletedSteps] = React.useState<boolean[]>([]);
   const [isPerforming, setIsPerforming] = React.useState(false);
+  const [meditationRemaining, setMeditationRemaining] = React.useState<number | null>(null);
+  const [traceDistance, setTraceDistance] = React.useState(0);
 
-  if (!isOpen) return null;
+  const completionTimerRef = React.useRef<number | null>(null);
+  const meditationTimerRef = React.useRef<number | null>(null);
+  const traceActiveRef = React.useRef(false);
+  const tracePointRef = React.useRef<{ x: number; y: number } | null>(null);
+  const traceDistanceRef = React.useRef(0);
+  const traceDoneRef = React.useRef(false);
 
-  const startRitual = (ritual: Ritual) => {
-    if (ritual.completed || characterLevel < ritual.requiredLevel) {
-      audioManager.playSpellCast();
-      return;
+  const clearTimers = React.useCallback(() => {
+    if (completionTimerRef.current !== null) {
+      window.clearTimeout(completionTimerRef.current);
+      completionTimerRef.current = null;
     }
-    setSelectedRitual(ritual);
+    if (meditationTimerRef.current !== null) {
+      window.clearTimeout(meditationTimerRef.current);
+      meditationTimerRef.current = null;
+    }
+  }, []);
+
+  React.useEffect(() => clearTimers, [clearTimers]);
+
+  React.useEffect(() => {
+    if (isOpen) return;
+    clearTimers();
+    setSelectedRitual(null);
     setCurrentStep(0);
-    setCompletedSteps(new Array(ritual.steps.length).fill(false));
+    setIsPerforming(false);
+    setMeditationRemaining(null);
+    setTraceDistance(0);
+    traceDistanceRef.current = 0;
+    traceDoneRef.current = false;
+  }, [isOpen, clearTimers]);
+
+  const missingIngredients = (ritual: Ritual): string[] =>
+    ritual.requiredIngredients.filter(id => (ingredientStock[id] ?? 0) < 1);
+
+  const missingSpells = (ritual: Ritual): string[] =>
+    ritual.requiredSpells.filter(
+      id => !character.knownSpells.some(spell => spell.id === id && spell.unlocked)
+    );
+
+  const resetStepInputs = () => {
+    setMeditationRemaining(null);
+    setTraceDistance(0);
+    traceDistanceRef.current = 0;
+    traceDoneRef.current = false;
+    traceActiveRef.current = false;
+    tracePointRef.current = null;
   };
 
-  const completeStep = () => {
-    if (!selectedRitual) return;
+  const advanceStep = () => {
+    if (!selectedRitual || isPerforming) return;
     if (currentStep >= selectedRitual.steps.length) return;
 
     audioManager.playSpellCast();
-    const newCompleted = [...completedSteps];
-    newCompleted[currentStep] = true;
-    setCompletedSteps(newCompleted);
-    setCurrentStep(prev => prev + 1);
+    resetStepInputs();
 
     if (currentStep + 1 >= selectedRitual.steps.length) {
-      // Ritual complete
+      const finishedRitual = selectedRitual;
       setIsPerforming(true);
-      setTimeout(() => {
+
+      if (completionTimerRef.current !== null) {
+        window.clearTimeout(completionTimerRef.current);
+      }
+      completionTimerRef.current = window.setTimeout(() => {
+        completionTimerRef.current = null;
         audioManager.playSuccessFanfare();
         confetti({
-        disableForReducedMotion: true,
+          disableForReducedMotion: true,
           particleCount: 150,
           spread: 100,
           origin: { y: 0.4 },
           colors: ['#fbbf24', '#a855f7', '#ec4899', '#38bdf8']
         });
 
-        setRituals(prev => prev.map(r =>
-          r.id === selectedRitual.id ? { ...r, completed: true } : r
+        setRituals(prev => prev.map(ritual =>
+          ritual.id === finishedRitual.id && !ritual.completed
+            ? { ...ritual, completed: true }
+            : ritual
         ));
 
-        onComplete(selectedRitual);
+        onComplete(finishedRitual);
         setIsPerforming(false);
         setSelectedRitual(null);
-      }, 2000);
+        setCurrentStep(0);
+          }, 2000);
+      return;
     }
+
+    setCurrentStep(prev => prev + 1);
+  };
+
+  const advanceStepRef = React.useRef(advanceStep);
+  advanceStepRef.current = advanceStep;
+
+  React.useEffect(() => {
+    if (meditationRemaining === null) return;
+    if (meditationRemaining <= 0) {
+      setMeditationRemaining(null);
+      advanceStepRef.current();
+      return;
+    }
+    const timer = window.setTimeout(() => {
+      setMeditationRemaining(prev => (prev === null ? null : prev - 1));
+    }, 1000);
+    meditationTimerRef.current = timer;
+    return () => window.clearTimeout(timer);
+  }, [meditationRemaining]);
+
+  const startRitual = (ritual: Ritual) => {
+    if (ritual.completed || character.level < ritual.requiredLevel) {
+      audioManager.playSpellCast();
+      return;
+    }
+    if (missingIngredients(ritual).length > 0 || missingSpells(ritual).length > 0) {
+      audioManager.playSpellCast();
+      return;
+    }
+    setSelectedRitual(ritual);
+    setCurrentStep(0);
+    setIsPerforming(false);
+    resetStepInputs();
   };
 
   const closeRitual = () => {
+    clearTimers();
     setSelectedRitual(null);
     setCurrentStep(0);
-    setCompletedSteps([]);
     setIsPerforming(false);
+    resetStepInputs();
     audioManager.playPageTurn();
   };
+
+  const handleTraceDown = (event: React.PointerEvent<HTMLDivElement>) => {
+    if (traceDoneRef.current) return;
+    event.preventDefault();
+    event.currentTarget.setPointerCapture(event.pointerId);
+    traceActiveRef.current = true;
+    tracePointRef.current = { x: event.clientX, y: event.clientY };
+    traceDistanceRef.current = 0;
+    setTraceDistance(0);
+  };
+
+  const handleTraceMove = (event: React.PointerEvent<HTMLDivElement>) => {
+    if (!traceActiveRef.current || traceDoneRef.current) return;
+    const previous = tracePointRef.current;
+    tracePointRef.current = { x: event.clientX, y: event.clientY };
+    if (!previous) return;
+    const distance = Math.hypot(event.clientX - previous.x, event.clientY - previous.y);
+    traceDistanceRef.current += distance;
+    setTraceDistance(Math.min(TRACE_TARGET, Math.round(traceDistanceRef.current)));
+    if (traceDistanceRef.current >= TRACE_TARGET && !traceDoneRef.current) {
+      traceDoneRef.current = true;
+      traceActiveRef.current = false;
+      advanceStepRef.current();
+    }
+  };
+
+  const handleTraceUp = (event: React.PointerEvent<HTMLDivElement>) => {
+    if (event.currentTarget.hasPointerCapture(event.pointerId)) {
+      event.currentTarget.releasePointerCapture(event.pointerId);
+    }
+    traceActiveRef.current = false;
+    tracePointRef.current = null;
+  };
+
+  if (!isOpen) return null;
+
+  const step = selectedRitual && currentStep < selectedRitual.steps.length
+    ? selectedRitual.steps[currentStep]
+    : null;
+  const currentSpell = selectedRitual
+    ? character.knownSpells.find(spell => selectedRitual.requiredSpells.includes(spell.id))
+    : null;
 
   return (
     <div role="dialog" aria-modal="true" aria-label="Sanctuaire des rituels" className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-slate-950/95 backdrop-blur-md">
@@ -116,6 +250,7 @@ export const RitualModal: React.FC<RitualModalProps> = ({
             </div>
           </div>
           <button
+            type="button"
             onClick={() => {
               if (selectedRitual) closeRitual();
               else {
@@ -134,7 +269,11 @@ export const RitualModal: React.FC<RitualModalProps> = ({
           <div className="flex-1 overflow-y-auto p-6">
             <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
               {rituals.map(ritual => {
-                const isAvailable = characterLevel >= ritual.requiredLevel;
+                const missingIng = missingIngredients(ritual);
+                const missingSp = missingSpells(ritual);
+                const levelOk = character.level >= ritual.requiredLevel;
+                const isAvailable = levelOk && missingIng.length === 0 && missingSp.length === 0;
+
                 return (
                   <motion.div
                     key={ritual.id}
@@ -179,17 +318,36 @@ export const RitualModal: React.FC<RitualModalProps> = ({
                     <div className="space-y-1.5 mb-3 text-[11px]">
                       <div className="flex items-center space-x-2 text-slate-300">
                         <span className="text-purple-400 font-bold">Niveau requis :</span>
-                        <span className={isAvailable ? 'text-emerald-400' : 'text-rose-400'}>
-                          {ritual.requiredLevel} {isAvailable ? '✓' : '🔒'}
+                        <span className={levelOk ? 'text-emerald-400' : 'text-rose-400'}>
+                          {ritual.requiredLevel} {levelOk ? '✓' : '🔒'}
                         </span>
                       </div>
-                      <div className="flex items-center space-x-2 text-slate-300">
-                        <span className="text-emerald-400 font-bold">Ingrédients :</span>
-                        <span>{ritual.requiredIngredients.length} composants</span>
+                      <div className="flex items-start space-x-2 text-slate-300">
+                        <span className="text-emerald-400 font-bold shrink-0">Ingrédients :</span>
+                        <span className="flex flex-wrap gap-1.5">
+                          {ritual.requiredIngredients.map(id => {
+                            const count = ingredientStock[id] ?? 0;
+                            return (
+                              <span key={id} className={count > 0 ? 'text-emerald-300' : 'text-rose-300'}>
+                                {ingredientIcon(id)} {ingredientName(id)} ({count})
+                              </span>
+                            );
+                          })}
+                        </span>
                       </div>
-                      <div className="flex items-center space-x-2 text-slate-300">
-                        <span className="text-purple-400 font-bold">Sorts requis :</span>
-                        <span>{ritual.requiredSpells.length} incantation(s)</span>
+                      <div className="flex items-start space-x-2 text-slate-300">
+                        <span className="text-purple-400 font-bold shrink-0">Sorts requis :</span>
+                        <span className="flex flex-wrap gap-1.5">
+                          {ritual.requiredSpells.map(id => {
+                            const spell = character.knownSpells.find(entry => entry.id === id);
+                            const available = !!spell?.unlocked;
+                            return (
+                              <span key={id} className={available ? 'text-emerald-300' : 'text-rose-300'}>
+                                {available ? '✓' : '✗'} {spell?.name ?? id}
+                              </span>
+                            );
+                          })}
+                        </span>
                       </div>
                       {ritual.reward.permanentBuff && (
                         <div className="flex items-start space-x-2 text-slate-300">
@@ -200,17 +358,20 @@ export const RitualModal: React.FC<RitualModalProps> = ({
                     </div>
 
                     <button
+                      type="button"
                       onClick={() => startRitual(ritual)}
                       disabled={!isAvailable || ritual.completed}
                       className={`w-full min-h-11 py-2.5 rounded-xl text-sm font-bold font-sans transition flex items-center justify-center space-x-2 ${
-                        !isAvailable
-                          ? 'bg-slate-800 text-slate-500 cursor-not-allowed'
-                          : ritual.completed
+                        ritual.completed
                           ? 'bg-gradient-to-r from-amber-700 to-yellow-700 text-white'
+                          : !levelOk
+                          ? 'bg-slate-800 text-slate-500 cursor-not-allowed'
+                          : !isAvailable
+                          ? 'bg-slate-800 text-rose-300 cursor-not-allowed'
                           : 'bg-gradient-to-r from-fuchsia-700 to-purple-700 text-white hover:from-fuchsia-600 hover:to-purple-600 shadow-lg shadow-fuchsia-500/30'
                       }`}
                     >
-                      {!isAvailable ? (
+                      {!levelOk ? (
                         <>
                           <Lock className="w-4 h-4" />
                           <span>Niveau {ritual.requiredLevel} requis</span>
@@ -219,6 +380,16 @@ export const RitualModal: React.FC<RitualModalProps> = ({
                         <>
                           <CheckCircle2 className="w-4 h-4" />
                           <span>Rituel Accompli</span>
+                        </>
+                      ) : missingSp.length > 0 ? (
+                        <>
+                          <Lock className="w-4 h-4" />
+                          <span>Sorts manquants</span>
+                        </>
+                      ) : missingIng.length > 0 ? (
+                        <>
+                          <Droplets className="w-4 h-4" />
+                          <span>Ingrédients manquants</span>
                         </>
                       ) : (
                         <>
@@ -269,7 +440,7 @@ export const RitualModal: React.FC<RitualModalProps> = ({
               </div>
 
               {/* Current Step Display */}
-              {currentStep < selectedRitual.steps.length && !isPerforming && (
+              {step && !isPerforming && (
                 <motion.div
                   key={currentStep}
                   initial={{ opacity: 0, y: 20 }}
@@ -277,20 +448,94 @@ export const RitualModal: React.FC<RitualModalProps> = ({
                   className="p-6 rounded-2xl bg-gradient-to-br from-fuchsia-900/40 to-purple-900/40 border-2 border-fuchsia-500/50 shadow-lg shadow-fuchsia-500/30 text-center"
                 >
                   <div className="flex items-center justify-center space-x-2 mb-3">
-                    {STEP_ICONS[selectedRitual.steps[currentStep].action]}
+                    {STEP_ICONS[step.action]}
                     <span className="text-xs uppercase tracking-widest text-fuchsia-300 font-bold">
                       Étape {currentStep + 1} sur {selectedRitual.steps.length}
                     </span>
                   </div>
                   <p className="text-lg text-slate-100 font-serif leading-relaxed mb-4">
-                    {selectedRitual.steps[currentStep].description}
+                    {step.description}
                   </p>
-                  <button
-                    onClick={completeStep}
-                    className="px-6 py-3 rounded-xl bg-gradient-to-r from-fuchsia-700 to-purple-700 text-white font-bold font-sans text-sm hover:from-fuchsia-600 hover:to-purple-600 shadow-lg shadow-fuchsia-500/40 border border-fuchsia-300/40 hover:scale-105 transition"
-                  >
-                    ⚡ Accomplir cette étape
-                  </button>
+
+                  {step.action === 'ingredient' && (
+                    <button
+                      type="button"
+                      onClick={advanceStep}
+                      className="min-h-11 px-6 py-3 rounded-xl bg-gradient-to-r from-emerald-700 to-teal-700 text-white font-bold font-sans text-sm hover:from-emerald-600 hover:to-teal-600 shadow-lg shadow-emerald-500/40 border border-emerald-300/40 transition"
+                    >
+                      🧪 Verser l'ingrédient
+                    </button>
+                  )}
+
+                  {step.action === 'incantation' && (
+                    <div className="space-y-3">
+                      <p className="text-sm text-purple-200 italic font-serif">
+                        « {currentSpell?.incantation ?? 'Les mots anciens se perdent dans le silence.'} »
+                      </p>
+                      <button
+                        type="button"
+                        onClick={advanceStep}
+                        className="min-h-11 px-6 py-3 rounded-xl bg-gradient-to-r from-purple-700 to-indigo-700 text-white font-bold font-sans text-sm hover:from-purple-600 hover:to-indigo-600 shadow-lg shadow-purple-500/40 border border-purple-300/40 transition"
+                      >
+                        🗣️ Prononcer l'incantation
+                      </button>
+                    </div>
+                  )}
+
+                  {step.action === 'meditation' && (
+                    <div className="space-y-3">
+                      <p className="text-sm text-indigo-200 font-sans">
+                        Respirez lentement et laissez la lune vous traverser.
+                      </p>
+                      {meditationRemaining === null ? (
+                        <button
+                          type="button"
+                          onClick={() => setMeditationRemaining(MEDITATION_SECONDS)}
+                          className="min-h-11 px-6 py-3 rounded-xl bg-gradient-to-r from-indigo-700 to-sky-700 text-white font-bold font-sans text-sm hover:from-indigo-600 hover:to-sky-600 shadow-lg shadow-indigo-500/40 border border-indigo-300/40 transition"
+                        >
+                          🌙 Méditer {MEDITATION_SECONDS} secondes
+                        </button>
+                      ) : (
+                        <div className="space-y-2">
+                          <div className="h-2 rounded-full bg-slate-800 overflow-hidden">
+                            <motion.div
+                              animate={{ width: `${((MEDITATION_SECONDS - meditationRemaining) / MEDITATION_SECONDS) * 100}%` }}
+                              className="h-full bg-gradient-to-r from-indigo-500 to-sky-400"
+                            />
+                          </div>
+                          <p className="text-sm text-sky-300 font-sans">
+                            Méditation en cours... {meditationRemaining}s
+                          </p>
+                        </div>
+                      )}
+                    </div>
+                  )}
+
+                  {step.action === 'drawing' && (
+                    <div className="space-y-3">
+                      <div
+                        role="img"
+                        aria-label="Zone de tracé du sceau"
+                        onPointerDown={handleTraceDown}
+                        onPointerMove={handleTraceMove}
+                        onPointerUp={handleTraceUp}
+                        onPointerCancel={handleTraceUp}
+                        className="mx-auto w-40 h-40 rounded-full border-2 border-dashed border-amber-400/60 bg-slate-950/60 flex items-center justify-center touch-none cursor-crosshair select-none"
+                        style={{ touchAction: 'none' }}
+                      >
+                        <Flame className="w-8 h-8 text-amber-400/70" aria-hidden="true" />
+                      </div>
+                      <div className="h-2 w-40 mx-auto rounded-full bg-slate-800 overflow-hidden">
+                        <div
+                          className="h-full bg-gradient-to-r from-amber-500 to-yellow-400 transition-[width]"
+                          style={{ width: `${(traceDistance / TRACE_TARGET) * 100}%` }}
+                        />
+                      </div>
+                      <p className="text-xs text-amber-200 font-sans">
+                        Tracez le sceau avec le doigt ou la souris.
+                      </p>
+                    </div>
+                  )}
                 </motion.div>
               )}
 
@@ -323,15 +568,15 @@ export const RitualModal: React.FC<RitualModalProps> = ({
                   <h4 className="text-xs font-bold text-fuchsia-300 uppercase tracking-widest">
                     Étapes accomplies
                   </h4>
-                  {selectedRitual.steps.map((step, idx) => (
+                  {selectedRitual.steps.map((ritualStep, idx) => (
                     <div
                       key={idx}
                       className={`flex items-center space-x-3 p-2 rounded-lg ${
                         idx < currentStep ? 'bg-emerald-900/30 text-emerald-200' : 'bg-slate-900/30 text-slate-500'
                       }`}
                     >
-                      {STEP_ICONS[step.action]}
-                      <span className="text-xs font-sans">{step.description}</span>
+                      {STEP_ICONS[ritualStep.action]}
+                      <span className="text-xs font-sans">{ritualStep.description}</span>
                       {idx < currentStep && <CheckCircle2 className="w-4 h-4 ml-auto" />}
                     </div>
                   ))}

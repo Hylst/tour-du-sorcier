@@ -77,14 +77,14 @@ export const Navbar: React.FC<NavbarProps> = ({
       </div>
 
       {activePotionName && (
-        <div className="hidden xl:flex items-center space-x-3 px-4 py-1.5 rounded-full bg-gradient-to-r from-purple-900/60 to-indigo-900/60 border border-purple-400/40 animate-bounce shadow-lg">
-          <span className="text-sm font-serif text-amber-300 font-semibold tracking-wide">
+        <div className="order-last w-full max-w-full sm:order-none sm:w-auto flex items-center justify-center space-x-2 sm:space-x-3 px-3 sm:px-4 py-1.5 rounded-full bg-gradient-to-r from-purple-900/60 to-indigo-900/60 border border-purple-400/40 shadow-lg">
+          <span className="text-xs sm:text-sm font-serif text-amber-300 font-semibold tracking-wide truncate min-w-0">
             ⚗️ Aura : {activePotionName}
           </span>
           <button
             type="button"
             onClick={onResetPotion}
-            className="min-h-11 text-[10px] px-2 py-0.5 rounded bg-rose-500/20 text-rose-300 hover:bg-rose-500/40 transition border border-rose-500/30 font-sans"
+            className="shrink-0 min-h-11 text-[10px] px-2 py-0.5 rounded bg-rose-500/20 text-rose-300 hover:bg-rose-500/40 transition border border-rose-500/30 font-sans"
           >
             Dissiper
           </button>
