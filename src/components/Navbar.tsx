@@ -1,6 +1,7 @@
 import React from 'react';
 import { Volume2, VolumeX, BookOpen, Scroll, Award, Wand2, Swords, Crown, Star, Flame, Bird, Eye } from 'lucide-react';
 import { audioManager } from '../utils/audio';
+import { Symbol } from './Symbol';
 
 interface NavbarProps {
   onOpenBooks: () => void;
@@ -71,7 +72,7 @@ export const Navbar: React.FC<NavbarProps> = ({
             Créateur : <span className="text-amber-300 font-semibold">Geoffroy Streit (Hylst)</span> ✦ IA
           </p>
           <p className="text-[8px] md:text-[9px] font-medium text-indigo-400/70 font-sans tracking-wide">
-            Graphismes générés par IA
+            Graphismes et audio générés par IA
           </p>
         </div>
       </div>
@@ -79,7 +80,7 @@ export const Navbar: React.FC<NavbarProps> = ({
       {activePotionName && (
         <div className="order-last w-full max-w-full sm:order-none sm:w-auto flex items-center justify-center space-x-2 sm:space-x-3 px-3 sm:px-4 py-1.5 rounded-full bg-gradient-to-r from-purple-900/60 to-indigo-900/60 border border-purple-400/40 shadow-lg">
           <span className="text-xs sm:text-sm font-serif text-amber-300 font-semibold tracking-wide truncate min-w-0">
-            ⚗️ Aura : {activePotionName}
+            <Symbol icon="⚗️" className="inline-block w-4 h-4 align-[-2px]" /> Aura : {activePotionName}
           </span>
           <button
             type="button"

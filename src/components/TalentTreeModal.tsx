@@ -4,6 +4,7 @@ import { X, Star, Lock, CheckCircle2, Circle, Sparkles, Eye, Heart, Flame, Wand2
 import { TalentNode } from '../data/esotericData';
 import { Character } from '../data/rpgSystem';
 import { audioManager } from '../utils/audio';
+import { Symbol } from './Symbol';
 import confetti from 'canvas-confetti';
 
 interface TalentTreeModalProps {
@@ -274,7 +275,7 @@ export const TalentTreeModal: React.FC<TalentTreeModalProps> = ({
           <div className="px-6 py-4 bg-slate-950/80 border-t border-slate-800">
             <div className="flex items-center justify-between">
               <div className="flex items-center space-x-3">
-                <span className="text-3xl">{selectedNode.icon}</span>
+                <Symbol icon={selectedNode.icon} className="w-8 h-8" />
                 <div>
                   <h3 className="text-lg font-bold text-amber-200 font-serif">{selectedNode.name}</h3>
                   <p className="text-xs text-slate-300 leading-relaxed max-w-2xl">{selectedNode.description}</p>

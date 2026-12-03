@@ -3,6 +3,7 @@ import { motion, AnimatePresence } from 'framer-motion';
 import { X, Shield, Zap, Flame, Snowflake, Sun, Moon, Sparkles, Wind, Heart } from 'lucide-react';
 import { AstralEntity, Character, GrimoireSpell } from '../data/rpgSystem';
 import { audioManager } from '../utils/audio';
+import { Symbol } from './Symbol';
 import confetti from 'canvas-confetti';
 
 interface AstralCombatModalProps {
@@ -263,7 +264,7 @@ export const AstralCombatModal: React.FC<AstralCombatModalProps> = ({
               transition={{ duration: 0.5 }}
               className="w-12 h-12 rounded-2xl bg-gradient-to-br from-rose-600 to-purple-700 flex items-center justify-center text-2xl shadow-xl border border-rose-300/50"
             >
-              {entity.icon}
+              <Symbol icon={entity.icon} className="w-8 h-8" />
             </motion.div>
             <div>
               <h2 className="text-xl font-bold text-rose-100 font-serif tracking-wide">
@@ -330,7 +331,7 @@ export const AstralCombatModal: React.FC<AstralCombatModalProps> = ({
                 transition={{ duration: 0.6 }}
                 className="w-24 h-24 rounded-2xl bg-gradient-to-br from-purple-700 to-slate-900 flex items-center justify-center text-5xl shadow-2xl shadow-purple-500/30 border-2 border-purple-400/60"
               >
-                {entity.icon}
+                <Symbol icon={entity.icon} className="w-16 h-16" />
               </motion.div>
               <div className="text-purple-300 font-bold font-serif text-sm">{entity.name}</div>
               <div className="w-32 bg-slate-900 h-2.5 rounded-full overflow-hidden border border-slate-800 p-px">

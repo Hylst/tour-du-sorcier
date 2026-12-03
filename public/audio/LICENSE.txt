@@ -1,0 +1,12 @@
+Audio: La Tour du Sorcier
+Generated locally with Stable Audio 3 (sa3.cpp, GGUF).
+License: Stability AI Community License, commercial use allowed under 1M USD annual revenue.
+https://stability.ai/community-license
+
+Fichiers:
+- ambient-tower.mp3 : boucle d'ambiance, 28 s
+- spell-cast.mp3, attack-hit.mp3, heal.mp3, wand-sparkle.mp3,
+  crystal-resonance.mp3, page-turn.mp3, bubble.mp3, success-fanfare.mp3,
+  splash.mp3 : effets courts.
+
+Les prompts, graines et parametres sont dans docs/audio-provenance/.

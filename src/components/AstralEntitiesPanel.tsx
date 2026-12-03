@@ -3,6 +3,7 @@ import { motion } from 'framer-motion';
 import { X, Swords, Sparkles, Zap, Flame, Snowflake, Sun, Moon, Wand2, Star } from 'lucide-react';
 import { AstralEntity } from '../data/rpgSystem';
 import { audioManager } from '../utils/audio';
+import { Symbol } from './Symbol';
 
 interface AstralEntitiesPanelProps {
   isOpen: boolean;
@@ -105,7 +106,7 @@ export const AstralEntitiesPanel: React.FC<AstralEntitiesPanelProps> = ({
                         transition={{ duration: 2, repeat: Infinity }}
                         className="w-16 h-16 rounded-2xl bg-slate-900/60 flex items-center justify-center text-4xl border border-slate-700/50"
                       >
-                        {entity.icon}
+                        <Symbol icon={entity.icon} className="w-11 h-11" />
                       </motion.div>
                       <div>
                         <h3 className="text-lg font-bold text-slate-100 font-serif">

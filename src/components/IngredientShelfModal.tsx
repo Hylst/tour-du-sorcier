@@ -3,6 +3,7 @@ import { motion } from 'framer-motion';
 import { X, Sparkles, Plus, Info } from 'lucide-react';
 import { INGREDIENTS, Ingredient } from '../data/fantasyData';
 import { audioManager } from '../utils/audio';
+import { Symbol } from './Symbol';
 
 interface IngredientShelfModalProps {
   isOpen: boolean;
@@ -77,7 +78,7 @@ export const IngredientShelfModal: React.FC<IngredientShelfModalProps> = ({
                     key={`${ing.id}-${idx}`}
                     className="flex items-center space-x-1 px-2.5 py-1 rounded-lg bg-indigo-900/60 border border-indigo-700 text-xs text-amber-200 font-medium"
                   >
-                    <span>{ing.icon}</span>
+                    <Symbol icon={ing.icon} className="w-4 h-4" />
                     <span>{ing.name}</span>
                   </div>
                 ))
@@ -134,7 +135,7 @@ export const IngredientShelfModal: React.FC<IngredientShelfModalProps> = ({
                     className="flex items-center justify-center w-14 h-14 rounded-2xl text-3xl shadow-inner flex-shrink-0"
                     style={{ background: `radial-gradient(circle, ${ingredient.color}33, ${ingredient.color}11)` }}
                   >
-                    {ingredient.icon}
+                    <Symbol icon={ingredient.icon} className="w-10 h-10" />
                   </div>
                   <div>
                     <div className="flex flex-wrap items-center gap-2">

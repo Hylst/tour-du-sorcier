@@ -5,6 +5,7 @@ import { Ritual } from '../data/esotericData';
 import { INGREDIENTS } from '../data/fantasyData';
 import { Character } from '../data/rpgSystem';
 import { audioManager } from '../utils/audio';
+import { Symbol } from './Symbol';
 import confetti from 'canvas-confetti';
 
 interface RitualModalProps {
@@ -291,7 +292,7 @@ export const RitualModal: React.FC<RitualModalProps> = ({
                         <div className={`w-12 h-12 rounded-2xl flex items-center justify-center text-3xl ${
                           ritual.completed ? 'bg-amber-500/20' : 'bg-fuchsia-500/20'
                         }`}>
-                          {ritual.icon}
+                          <Symbol icon={ritual.icon} className="w-8 h-8" />
                         </div>
                         <div>
                           <h3 className="text-lg font-bold text-slate-100 font-serif">{ritual.name}</h3>
@@ -329,7 +330,7 @@ export const RitualModal: React.FC<RitualModalProps> = ({
                             const count = ingredientStock[id] ?? 0;
                             return (
                               <span key={id} className={count > 0 ? 'text-emerald-300' : 'text-rose-300'}>
-                                {ingredientIcon(id)} {ingredientName(id)} ({count})
+                                <Symbol icon={ingredientIcon(id)} className="inline-block w-4 h-4 align-[-2px]" /> {ingredientName(id)} ({count})
                               </span>
                             );
                           })}
@@ -413,7 +414,7 @@ export const RitualModal: React.FC<RitualModalProps> = ({
                   transition={{ duration: 2, repeat: Infinity }}
                   className="inline-block text-6xl mb-3 filter drop-shadow-[0_0_30px_rgba(217,70,239,0.8)]"
                 >
-                  {selectedRitual.icon}
+                  <Symbol icon={selectedRitual.icon} className="w-16 h-16" />
                 </motion.div>
                 <h3 className="text-2xl font-bold text-fuchsia-200 font-serif mb-2">
                   {selectedRitual.name}

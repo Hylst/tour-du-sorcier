@@ -9,6 +9,20 @@ class SoundFXManager {
   private ambientInterval: any = null;
   private windInterval: any = null;
   private etherealChoir: OscillatorNode[] = [];
+  private mediaBlocked: boolean = false;
+  private mediaAmbient: HTMLAudioElement | null = null;
+  private readonly mediaFiles: Record<string, string> = {
+    ambient: 'ambient-tower.mp3',
+    spellCast: 'spell-cast.mp3',
+    attackHit: 'attack-hit.mp3',
+    heal: 'heal.mp3',
+    wandSparkle: 'wand-sparkle.mp3',
+    crystalResonance: 'crystal-resonance.mp3',
+    pageTurn: 'page-turn.mp3',
+    bubble: 'bubble.mp3',
+    successFanfare: 'success-fanfare.mp3',
+    splash: 'splash.mp3',
+  };
 
   constructor() {}
 
@@ -22,10 +36,29 @@ class SoundFXManager {
     }
   }
 
+  private playMedia(name: string, volume: number): boolean {
+    const file = this.mediaFiles[name];
+    if (this.isMuted || this.mediaBlocked || !file || typeof Audio === 'undefined') return false;
+    try {
+      const audio = new Audio(`audio/${file}`);
+      audio.volume = volume;
+      void audio.play().catch(() => {
+        this.mediaBlocked = true;
+      });
+      return true;
+    } catch {
+      this.mediaBlocked = true;
+      return false;
+    }
+  }
+
   public setMuted(muted: boolean) {
     this.isMuted = muted;
     if (this.ambientGain && this.ctx) {
       this.ambientGain.gain.setValueAtTime(muted ? 0 : 0.18, this.ctx.currentTime);
+    }
+    if (this.mediaAmbient) {
+      this.mediaAmbient.volume = muted ? 0 : 0.32;
     }
   }
 
@@ -41,6 +74,30 @@ class SoundFXManager {
   // Magical background atmosphere with orchestral drone + chimes + ethereal voices
   public startAmbientMusic() {
     this.init();
+    if (this.startMediaAmbient()) return;
+    this.startSynthAmbient();
+  }
+
+  private startMediaAmbient(): boolean {
+    const file = this.mediaFiles.ambient;
+    if (this.isMuted || this.mediaBlocked || this.mediaAmbient || typeof Audio === 'undefined') return false;
+    try {
+      const audio = new Audio(`audio/${file}`);
+      audio.loop = true;
+      audio.preload = 'auto';
+      audio.volume = this.isMuted ? 0 : 0.32;
+      this.mediaAmbient = audio;
+      void audio.play().then(() => {}).catch(() => {
+        this.mediaAmbient = null;
+        this.startSynthAmbient();
+      });
+      return true;
+    } catch {
+      return false;
+    }
+  }
+
+  private startSynthAmbient() {
     if (!this.ctx || this.ambientGain) return;
 
     try {
@@ -159,6 +216,11 @@ class SoundFXManager {
   }
 
   public stopAmbientMusic() {
+    if (this.mediaAmbient) {
+      this.mediaAmbient.pause();
+      this.mediaAmbient.currentTime = 0;
+      this.mediaAmbient = null;
+    }
     this.ambientOscillators.forEach(osc => {
       try { osc.stop(); osc.disconnect(); } catch (e) {}
     });
@@ -224,6 +286,7 @@ class SoundFXManager {
   // SFX: Bubble popping in cauldron
   public playBubble() {
     this.init();
+    if (this.playMedia('bubble', 0.55)) return;
     if (!this.ctx || this.isMuted) return;
     try {
       const now = this.ctx.currentTime;
@@ -249,6 +312,7 @@ class SoundFXManager {
   // SFX: Magic Wand / Shimmer (Sparkles storm)
   public playWandSparkle() {
     this.init();
+    if (this.playMedia('wandSparkle', 0.6)) return;
     if (!this.ctx || this.isMuted) return;
     try {
       const now = this.ctx.currentTime;
@@ -278,6 +342,7 @@ class SoundFXManager {
   // SFX: Crystal Ball Resonance (Ethereal hum)
   public playCrystalResonance() {
     this.init();
+    if (this.playMedia('crystalResonance', 0.6)) return;
     if (!this.ctx || this.isMuted) return;
     try {
       const now = this.ctx.currentTime;
@@ -310,6 +375,7 @@ class SoundFXManager {
   // SFX: Adding Ingredient to Cauldron (liquid splash)
   public playSplash() {
     this.init();
+    if (this.playMedia('splash', 0.55)) return;
     if (!this.ctx || this.isMuted) return;
     try {
       const now = this.ctx.currentTime;
@@ -339,6 +405,7 @@ class SoundFXManager {
   // SFX: Potion Success Fanfare (Triumphant chord)
   public playSuccessFanfare() {
     this.init();
+    if (this.playMedia('successFanfare', 0.65)) return;
     if (!this.ctx || this.isMuted) return;
     try {
       const now = this.ctx.currentTime;
@@ -368,6 +435,7 @@ class SoundFXManager {
   // SFX: Opening spell book or ancient parchment
   public playPageTurn() {
     this.init();
+    if (this.playMedia('pageTurn', 0.55)) return;
     if (!this.ctx || this.isMuted) return;
     try {
       const now = this.ctx.currentTime;
@@ -402,6 +470,7 @@ class SoundFXManager {
   // SFX: Casting a magic incantation (whoosh + magical sparkle)
   public playSpellCast() {
     this.init();
+    if (this.playMedia('spellCast', 0.65)) return;
     if (!this.ctx || this.isMuted) return;
     try {
       const now = this.ctx.currentTime;
@@ -455,6 +524,7 @@ class SoundFXManager {
   // SFX: Combat / Attack Hit
   public playAttackHit() {
     this.init();
+    if (this.playMedia('attackHit', 0.7)) return;
     if (!this.ctx || this.isMuted) return;
     try {
       const now = this.ctx.currentTime;
@@ -483,6 +553,7 @@ class SoundFXManager {
   // SFX: Healing / Restoration
   public playHeal() {
     this.init();
+    if (this.playMedia('heal', 0.6)) return;
     if (!this.ctx || this.isMuted) return;
     try {
       const now = this.ctx.currentTime;

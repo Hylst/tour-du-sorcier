@@ -3,6 +3,7 @@ import { motion } from 'framer-motion';
 import { Sparkles, Heart, Droplets, Star, Coins, Package, Wand2, User } from 'lucide-react';
 import { Character } from '../data/rpgSystem';
 import { audioManager } from '../utils/audio';
+import { Symbol } from './Symbol';
 
 interface RPGHUDProps {
   character: Character;
@@ -141,7 +142,7 @@ export const RPGHUD: React.FC<RPGHUDProps> = ({
                 className="flex items-center space-x-2 px-3 py-1.5 bg-slate-950/80 rounded-xl border border-emerald-500/40 shadow-lg"
                 title={`${buff.name} - ${buff.description}`}
               >
-                <span className="text-xl">{buff.icon}</span>
+                <Symbol icon={buff.icon} className="w-5 h-5" />
                 <div>
                   <div className="text-xs font-bold text-emerald-300 font-serif">{buff.name}</div>
                   <div className="text-[10px] text-emerald-500/80 font-sans">

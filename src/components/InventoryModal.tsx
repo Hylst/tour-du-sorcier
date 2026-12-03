@@ -3,6 +3,7 @@ import { motion } from 'framer-motion';
 import { X, Package, Gem, Shield, Coins, Layers } from 'lucide-react';
 import { Artifact, Character, EquipmentSlot } from '../data/rpgSystem';
 import { audioManager } from '../utils/audio';
+import { Symbol } from './Symbol';
 
 interface InventoryModalProps {
   isOpen: boolean;
@@ -178,7 +179,7 @@ export const InventoryModal: React.FC<InventoryModalProps> = ({
                     <div className="flex items-start justify-between mb-3">
                       <div className="flex items-center space-x-3">
                         <div className={`w-12 h-12 rounded-xl flex items-center justify-center text-3xl bg-slate-900/50 border ${equipped ? rarity!.border : 'border-slate-700'}`}>
-                          {info.icon}
+                          <Symbol icon={info.icon} className="w-8 h-8" />
                         </div>
                         <div>
                           <h3 className="text-xs uppercase tracking-widest text-slate-400 font-sans font-bold">
@@ -202,7 +203,7 @@ export const InventoryModal: React.FC<InventoryModalProps> = ({
                     {equipped ? (
                       <div className="space-y-2 mt-2">
                         <div className="flex items-center space-x-2">
-                          <span className="text-2xl">{equipped.icon}</span>
+                          <Symbol icon={equipped.icon} className="w-8 h-8" />
                           <div>
                             <div className={`font-bold font-serif ${rarity!.text}`}>
                               {equipped.name}
@@ -254,7 +255,7 @@ export const InventoryModal: React.FC<InventoryModalProps> = ({
                       className={`relative p-4 rounded-2xl border-2 ${rarity.border} bg-gradient-to-br ${rarity.bg} ${rarity.glow} shadow-xl overflow-hidden group`}
                     >
                       <div className="flex items-start justify-between mb-2">
-                        <span className="text-3xl">{artifact.icon}</span>
+                        <Symbol icon={artifact.icon} className="w-9 h-9" />
                         <span className={`text-[10px] uppercase tracking-wider font-bold px-2 py-0.5 rounded bg-slate-950/50 ${rarity.text}`}>
                           {artifact.rarity}
                         </span>
@@ -310,7 +311,7 @@ export const InventoryModal: React.FC<InventoryModalProps> = ({
                   return (
                     <div key={artifact.id} className={`p-4 rounded-2xl border-2 ${rarity.border} ${rarity.glow} bg-gradient-to-br ${rarity.bg} shadow-xl`}>
                       <div className="flex items-center space-x-3">
-                        <span className="text-4xl">{artifact.icon}</span>
+                        <Symbol icon={artifact.icon} className="w-10 h-10" />
                         <div>
                           <h3 className={`font-bold font-serif ${rarity.text}`}>
                             {artifact.name}

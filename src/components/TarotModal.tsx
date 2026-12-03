@@ -3,6 +3,7 @@ import { motion, AnimatePresence } from 'framer-motion';
 import { X, Sparkles, Star, Moon, Sun, Eye } from 'lucide-react';
 import { TarotCard, TAROT_DECK } from '../data/esotericData';
 import { audioManager } from '../utils/audio';
+import { Symbol } from './Symbol';
 import confetti from 'canvas-confetti';
 
 interface TarotModalProps {
@@ -63,7 +64,7 @@ export const TarotModal: React.FC<TarotModalProps> = ({
               transition={{ duration: 4, repeat: Infinity }}
               className="w-12 h-12 rounded-2xl bg-gradient-to-br from-purple-600 to-fuchsia-700 flex items-center justify-center text-2xl shadow-xl shadow-purple-500/40 border border-purple-300/50"
             >
-              🃏
+              <Symbol icon="🃏" className="w-8 h-8" />
             </motion.div>
             <div>
               <h2 className="text-2xl font-bold text-purple-100 font-serif tracking-wide">
@@ -212,7 +213,7 @@ export const TarotModal: React.FC<TarotModalProps> = ({
                         >
                           <div className="absolute inset-0 bg-gradient-to-b from-yellow-200/50 to-amber-400/30" />
                           <div className="relative text-4xl filter drop-shadow-lg">
-                            {card.icon}
+                            <Symbol icon={card.icon} className="w-12 h-12" />
                           </div>
                           <div className="relative text-[8px] font-bold text-amber-900 text-center leading-tight">
                             {card.name}
