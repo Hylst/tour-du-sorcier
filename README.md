@@ -25,8 +25,9 @@ icônes et l'image Open Graph. Aucune ressource externe n'est chargée au runtim
 
 ## Crédits
 
-Créé par Geoffroy Streit (Hylst), avec l'aide d'une IA. Graphismes générés
-par IA.
+Créé par Geoffroy Streit (Hylst), avec l'aide d'une IA. Graphismes et audio
+générés par IA. Les 41 symboles sont des médaillons vectoriels dérivés de Lucide
+(ISC).
 
 ## Licence
 
