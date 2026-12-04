@@ -375,7 +375,7 @@ export default function App() {
 
   return (
     <MotionConfig reducedMotion="user">
-    <div className="relative w-full h-[100dvh] overflow-hidden bg-slate-950 font-sans select-none">
+    <div className="relative flex w-full h-[100dvh] flex-col overflow-hidden bg-slate-950 font-sans select-none">
       {/* Cinematic film grain overlay */}
       <div className="film-grain" />
 
@@ -400,18 +400,20 @@ export default function App() {
       />
 
       {/* Main Interactive Tower Environment */}
-      <TowerScene
-        onOpenBook={(bookId) => handleOpenBook(bookId)}
-        onOpenIngredients={() => setIsIngredientsOpen(true)}
-        onConsultCrystal={handleConsultCrystal}
-        cauldronIngredients={cauldronIngredients}
-        onFinishBrew={handleFinishBrew}
-        activePotion={activePotion}
-        recipes={recipes}
-        onToggleWand={handleToggleWand}
-        isWandActive={isWandActive}
-        onOpenEntities={() => setIsEntitiesPanelOpen(true)}
-      />
+      <div className="relative min-h-0 flex-1">
+        <TowerScene
+          onOpenBook={(bookId) => handleOpenBook(bookId)}
+          onOpenIngredients={() => setIsIngredientsOpen(true)}
+          onConsultCrystal={handleConsultCrystal}
+          cauldronIngredients={cauldronIngredients}
+          onFinishBrew={handleFinishBrew}
+          activePotion={activePotion}
+          recipes={recipes}
+          onToggleWand={handleToggleWand}
+          isWandActive={isWandActive}
+          onOpenEntities={() => setIsEntitiesPanelOpen(true)}
+        />
+      </div>
 
       {/* Cauldron Smoke Effect */}
       <CauldronSmoke

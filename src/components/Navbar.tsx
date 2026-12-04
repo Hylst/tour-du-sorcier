@@ -59,7 +59,7 @@ export const Navbar: React.FC<NavbarProps> = ({
   const iconButton = 'flex items-center justify-center w-11 h-11 rounded-xl transition-all shadow-md';
 
   return (
-    <header className="absolute top-0 left-0 right-0 z-40 flex flex-wrap items-center justify-between gap-2 px-3 md:px-6 py-2 md:py-4 bg-slate-950/85 backdrop-blur-md border-b border-indigo-900/50 shadow-2xl">
+    <header className="relative z-40 flex flex-wrap items-center justify-between gap-2 px-3 md:px-6 py-2 md:py-4 bg-slate-950/85 backdrop-blur-md border-b border-indigo-900/50 shadow-2xl">
       <div className="flex items-center space-x-2 md:space-x-4 min-w-0">
         <div className="flex items-center justify-center w-10 h-10 md:w-12 md:h-12 rounded-xl bg-gradient-to-br from-indigo-600 via-purple-700 to-fuchsia-800 shadow-lg shadow-purple-500/30 border border-purple-400/40">
           <Crown className="w-5 h-5 md:w-6 md:h-6 text-amber-300 animate-pulse" />

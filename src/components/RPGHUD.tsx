@@ -110,8 +110,8 @@ export const RPGHUD: React.FC<RPGHUDProps> = ({
           </div>
         </motion.div>
 
-        {/* Mobile compact strip */}
-        <div className="md:hidden flex items-center justify-between gap-2 bg-slate-950/90 backdrop-blur-md rounded-xl border border-indigo-700/40 px-3 py-2 shadow-xl pointer-events-auto">
+        {/* Mobile compact strip : masque pour laisser la scene respirer */}
+        <div className="hidden items-center justify-between gap-2 bg-slate-950/90 backdrop-blur-md rounded-xl border border-indigo-700/40 px-3 py-2 shadow-xl pointer-events-auto">
           <div className="flex items-center gap-2 min-w-0">
             <span className="text-lg" aria-hidden="true">👤</span>
             <div className="min-w-0">
@@ -161,7 +161,7 @@ export const RPGHUD: React.FC<RPGHUDProps> = ({
           transition={{ duration: 0.6, delay: 0.2 }}
           className="flex flex-wrap md:flex-col items-center md:items-end justify-center md:justify-start gap-2 pointer-events-auto w-full md:w-auto"
         >
-          <div className="flex items-center space-x-2 px-3 py-1.5 bg-gradient-to-r from-amber-900/80 to-yellow-900/80 rounded-xl border border-amber-500/40 shadow-lg">
+          <div className="hidden md:flex items-center space-x-2 px-3 py-1.5 bg-gradient-to-r from-amber-900/80 to-yellow-900/80 rounded-xl border border-amber-500/40 shadow-lg">
             <Coins className="w-4 h-4 text-amber-400" />
             <span className="text-amber-200 font-bold text-sm font-sans">{character.goldSouls}</span>
             <span className="text-[10px] uppercase text-amber-500/80 font-bold tracking-wider">Âmes</span>

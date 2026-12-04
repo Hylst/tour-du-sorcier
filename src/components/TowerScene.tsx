@@ -30,6 +30,14 @@ export const TowerScene: React.FC<TowerSceneProps> = ({
 }) => {
   const canvasRef = useRef<HTMLCanvasElement | null>(null);
   const [showingLightning, setShowingLightning] = useState<number>(0);
+  const [compact, setCompact] = useState(() => window.matchMedia('(max-width: 639px)').matches);
+
+  useEffect(() => {
+    const mq = window.matchMedia('(max-width: 639px)');
+    const onChange = () => setCompact(mq.matches);
+    mq.addEventListener('change', onChange);
+    return () => mq.removeEventListener('change', onChange);
+  }, []);
 
   // Check if current Cauldron Ingredients match any recipe
   useEffect(() => {
@@ -408,12 +416,19 @@ export const TowerScene: React.FC<TowerSceneProps> = ({
 
       {/* Floating Spell Books */}
       {SPELL_BOOKS.map((book, idx) => {
-        const positions = [
-          { top: '22%', left: '16%', rotate: -8 },
-          { top: '32%', right: '18%', rotate: 12 },
-          { top: '50%', left: '22%', rotate: 6 },
-          { top: '56%', right: '28%', rotate: -10 },
-        ];
+        const positions = compact
+          ? [
+              { top: '14%', left: '8%', rotate: -6 },
+              { top: '14%', right: '8%', rotate: 6 },
+              { top: '34%', left: '8%', rotate: 4 },
+              { top: '34%', right: '8%', rotate: -4 },
+            ]
+          : [
+              { top: '22%', left: '16%', rotate: -8 },
+              { top: '32%', right: '18%', rotate: 12 },
+              { top: '50%', left: '22%', rotate: 6 },
+              { top: '56%', right: '28%', rotate: -10 },
+            ];
         const pos = positions[idx] || positions[0];
 
         return (
@@ -441,12 +456,12 @@ export const TowerScene: React.FC<TowerSceneProps> = ({
               audioManager.playPageTurn();
               onOpenBook(book.id);
             }}
-            className={`absolute w-20 md:w-24 h-28 md:h-32 rounded-r-xl bg-gradient-to-br ${book.color} border-l-8 border-amber-500/80 p-3 shadow-[0_20px_40px_rgba(0,0,0,0.8)] cursor-pointer flex flex-col items-center justify-between text-center transition-all border border-r-amber-500/40 border-y-amber-500/40`}
+            className={`absolute ${compact ? 'w-16 h-24 p-2 border-l-4' : 'w-20 md:w-24 h-28 md:h-32 p-3 border-l-8'} rounded-r-xl bg-gradient-to-br ${book.color} border-amber-500/80 shadow-[0_20px_40px_rgba(0,0,0,0.8)] cursor-pointer flex flex-col items-center justify-between text-center transition-all border border-r-amber-500/40 border-y-amber-500/40`}
             style={{ top: pos.top, left: pos.left, right: pos.right }}
             title={`Ouvrir le ${book.title}`}
           >
             <div className="absolute inset-0 bg-white/5 opacity-0 hover:opacity-100 transition rounded-r-xl" />
-            <div className="w-full text-xs font-bold tracking-widest text-amber-300/70 uppercase font-serif truncate">
+            <div className={`w-full ${compact ? 'text-[8px] tracking-[0.02em]' : 'text-[9px] sm:text-xs tracking-[0.08em] sm:tracking-widest'} font-bold text-amber-300/70 uppercase font-serif whitespace-nowrap`}>
               {book.subtitle.split(':')[0]}
             </div>
             <div className="text-2xl md:text-3xl filter drop-shadow-[0_0_10px_rgba(255,215,0,0.8)]">
@@ -458,7 +473,7 @@ export const TowerScene: React.FC<TowerSceneProps> = ({
       })}
 
       {/* Enchanted Cauldron Area */}
-      <div className="absolute bottom-[16%] md:bottom-[24%] left-[8%] md:left-[14%] flex flex-col items-center">
+      <div className="absolute bottom-[20%] md:bottom-[24%] left-[8%] md:left-[14%] flex flex-col items-center">
         <div className="relative w-40 md:w-48 h-32 md:h-40 cursor-pointer group" aria-hidden="true" onClick={onOpenIngredients}>
           {[...Array(6)].map((_, i) => (
             <motion.div
@@ -511,14 +526,14 @@ export const TowerScene: React.FC<TowerSceneProps> = ({
             audioManager.playPageTurn();
             onOpenIngredients();
           }}
-          className="mt-2 min-h-11 max-w-[42vw] px-2 sm:px-4 py-2 rounded-xl bg-gradient-to-r from-purple-600 to-indigo-600 hover:from-purple-500 hover:to-indigo-500 text-white font-sans font-bold text-[10px] sm:text-xs tracking-wide text-center leading-tight shadow-lg shadow-purple-600/30 border border-purple-400/40 flex items-center space-x-2"
+          className="mt-2 min-h-11 max-w-[36vw] px-2 sm:px-4 py-2 rounded-xl bg-gradient-to-r from-purple-600 to-indigo-600 hover:from-purple-500 hover:to-indigo-500 text-white font-sans font-bold text-[10px] sm:text-xs tracking-wide text-center leading-tight shadow-lg shadow-purple-600/30 border border-purple-400/40 flex items-center space-x-2"
         >
           <span>Ajouter des ingrédients</span>
         </motion.button>
       </div>
 
       {/* Crystal Ball Area */}
-      <div className="absolute bottom-[18%] right-[10%] md:right-[16%] flex flex-col items-center">
+      <div className="absolute bottom-[22%] md:bottom-[26%] right-[10%] md:right-[16%] flex flex-col items-center">
         <div className="relative flex flex-col items-center cursor-pointer group" aria-hidden="true" onClick={onConsultCrystal}>
           <motion.div
             animate={{ scale: [1, 1.15, 1], rotate: [0, 180, 360] }}
@@ -556,7 +571,7 @@ export const TowerScene: React.FC<TowerSceneProps> = ({
             audioManager.playCrystalResonance();
             onConsultCrystal();
           }}
-          className="mt-2 min-h-11 max-w-[42vw] px-2 sm:px-4 py-2 rounded-xl bg-gradient-to-r from-sky-500 to-indigo-600 hover:from-sky-400 hover:to-indigo-500 text-white font-sans font-bold text-[10px] sm:text-xs tracking-wide text-center leading-tight shadow-lg shadow-sky-500/30 border border-sky-400/40 flex items-center space-x-2"
+          className="mt-2 min-h-11 max-w-[36vw] px-2 sm:px-4 py-2 rounded-xl bg-gradient-to-r from-sky-500 to-indigo-600 hover:from-sky-400 hover:to-indigo-500 text-white font-sans font-bold text-[10px] sm:text-xs tracking-wide text-center leading-tight shadow-lg shadow-sky-500/30 border border-sky-400/40 flex items-center space-x-2"
         >
           <span>Consulter la Voyance</span>
         </motion.button>
@@ -572,7 +587,7 @@ export const TowerScene: React.FC<TowerSceneProps> = ({
           onToggleWand();
           audioManager.playWandSparkle();
         }}
-        className="absolute top-[42%] left-[6%] cursor-pointer group flex items-center space-x-2 min-h-11 p-2 rounded-xl bg-slate-900/40 hover:bg-slate-900/80 border border-transparent hover:border-amber-500/40 transition"
+        className="absolute top-[42%] left-[6%] cursor-pointer group flex items-center space-x-2 min-h-11 min-w-11 p-2 rounded-xl bg-slate-900/40 hover:bg-slate-900/80 border border-transparent hover:border-amber-500/40 transition"
         title="Équiper/Ranger la Baguette"
       >
         <div className="relative w-3 h-28 bg-gradient-to-b from-amber-200 via-amber-800 to-stone-800 rounded-full transform -rotate-45 shadow-2xl border border-amber-400/50">
@@ -580,7 +595,7 @@ export const TowerScene: React.FC<TowerSceneProps> = ({
             ✨
           </span>
         </div>
-        <span className="text-xs font-serif font-bold text-amber-300 opacity-0 group-hover:opacity-100 transition whitespace-nowrap">
+        <span className="hidden md:inline text-xs font-serif font-bold text-amber-300 opacity-0 group-hover:opacity-100 transition whitespace-nowrap">
           {isWandActive ? 'Ranger baguette' : 'Équiper baguette'}
         </span>
       </motion.button>
