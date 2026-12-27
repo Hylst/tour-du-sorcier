@@ -72,7 +72,7 @@ export const Navbar: React.FC<NavbarProps> = ({
             Créateur : <span className="text-amber-300 font-semibold">Geoffroy Streit (Hylst)</span> ✦ IA
           </p>
           <p className="text-[8px] md:text-[9px] font-medium text-indigo-400/70 font-sans tracking-wide">
-            Graphismes et audio générés par IA
+            Graphismes générés par IA, audio généré par IA
           </p>
         </div>
       </div>
