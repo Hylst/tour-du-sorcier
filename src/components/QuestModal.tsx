@@ -93,7 +93,12 @@ export const QuestModal: React.FC<QuestModalProps> = ({
         </div>
 
         {/* Quests List */}
-        <div className="p-6 space-y-4 max-h-[60vh] overflow-y-auto">
+        <div
+          tabIndex={0}
+          role="region"
+          aria-label="Liste des quêtes"
+          className="p-6 space-y-4 max-h-[60vh] overflow-y-auto focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-[-2px] focus-visible:outline-amber-300"
+        >
           {quests.map((quest) => (
             <div
               key={quest.id}

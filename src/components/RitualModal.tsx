@@ -267,7 +267,12 @@ export const RitualModal: React.FC<RitualModalProps> = ({
 
         {!selectedRitual ? (
           /* Ritual List */
-          <div className="flex-1 overflow-y-auto p-6">
+          <div
+            tabIndex={0}
+            role="region"
+            aria-label="Liste des rituels"
+            className="flex-1 overflow-y-auto p-6 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-[-2px] focus-visible:outline-fuchsia-300"
+          >
             <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
               {rituals.map(ritual => {
                 const missingIng = missingIngredients(ritual);

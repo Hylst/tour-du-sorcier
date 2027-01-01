@@ -58,7 +58,7 @@ export const SpellBookModal: React.FC<SpellBookModalProps> = ({
         className="relative w-full max-w-4xl max-h-[90vh] flex flex-col rounded-3xl bg-[#1e132b] border-2 border-amber-500/40 shadow-2xl overflow-hidden font-serif"
       >
         {/* Modal Header */}
-        <div className="flex items-center justify-between px-6 py-4 bg-gradient-to-r from-purple-950 via-indigo-950 to-slate-950 border-b border-amber-500/30">
+        <div className="flex shrink-0 items-center justify-between px-6 py-4 bg-gradient-to-r from-purple-950 via-indigo-950 to-slate-950 border-b border-amber-500/30">
           <div className="flex items-center space-x-3">
             <BookOpen className="w-6 h-6 text-amber-400 animate-pulse" />
             <h2 className="text-xl font-bold tracking-wide text-amber-200">
@@ -77,7 +77,7 @@ export const SpellBookModal: React.FC<SpellBookModalProps> = ({
         </div>
 
         {/* Book Selector Tabs */}
-        <div className="flex overflow-x-auto border-b border-indigo-900/60 bg-indigo-950/40 p-2 space-x-2 scrollbar-none">
+        <div className="flex shrink-0 overflow-x-auto border-b border-indigo-900/60 bg-indigo-950/40 p-2 space-x-2 scrollbar-none">
           {SPELL_BOOKS.map((book, idx) => (
             <button
               key={book.id}
@@ -86,7 +86,7 @@ export const SpellBookModal: React.FC<SpellBookModalProps> = ({
                 setActivePageIndex(0);
                 audioManager.playPageTurn();
               }}
-              className={`flex items-center space-x-2 px-4 py-2.5 rounded-2xl text-sm font-medium tracking-wide transition-all whitespace-nowrap ${
+              className={`flex min-h-11 shrink-0 items-center space-x-2 px-4 py-2.5 rounded-2xl text-sm font-medium tracking-wide transition-all whitespace-nowrap ${
                 activeTab === idx
                   ? 'bg-gradient-to-r from-purple-800 to-indigo-800 text-amber-200 shadow-lg shadow-purple-900/50 border border-amber-400/40 font-bold scale-105'
                   : 'text-indigo-300 hover:text-amber-200 hover:bg-indigo-900/40'
@@ -99,7 +99,12 @@ export const SpellBookModal: React.FC<SpellBookModalProps> = ({
         </div>
 
         {/* Book Content Area (Parchment style) */}
-        <div className="flex-1 p-6 md:p-10 bg-[#f4e4c1] text-[#3e2723] overflow-y-auto relative shadow-[inset_0_0_60px_rgba(141,110,99,0.4)]">
+        <div
+          tabIndex={0}
+          role="region"
+          aria-label="Contenu du grimoire"
+          className="flex-1 p-6 md:p-10 bg-[#f4e4c1] text-[#3e2723] overflow-y-auto relative shadow-[inset_0_0_60px_rgba(141,110,99,0.4)] focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-[-2px] focus-visible:outline-amber-700"
+        >
           {/* Decorative Corner Filigree */}
           <div className="absolute top-4 left-4 text-2xl text-amber-900/30 select-none">❧</div>
           <div className="absolute top-4 right-4 text-2xl text-amber-900/30 select-none">❧</div>

@@ -163,7 +163,12 @@ export const InventoryModal: React.FC<InventoryModalProps> = ({
         </div>
 
         {/* Content */}
-        <div className="flex-1 overflow-y-auto p-6 bg-gradient-to-br from-[#0a0613] to-slate-950">
+        <div
+          tabIndex={0}
+          role="region"
+          aria-label="Contenu de l'inventaire"
+          className="flex-1 overflow-y-auto p-6 bg-gradient-to-br from-[#0a0613] to-slate-950 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-[-2px] focus-visible:outline-amber-300"
+        >
           {activeTab === 'equipment' && (
             <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
               {(Object.keys(SLOT_INFO) as EquipmentSlot[]).map(slot => {

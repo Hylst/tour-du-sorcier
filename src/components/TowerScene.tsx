@@ -435,7 +435,7 @@ export const TowerScene: React.FC<TowerSceneProps> = ({
           <motion.button
             key={book.id}
             type="button"
-            aria-label={`Ouvrir le ${book.title}`}
+            aria-label={`Ouvrir le ${book.title}, ${book.subtitle}`}
             initial={{ y: 0, rotate: pos.rotate }}
             animate={{
               y: [-15, 15, -15],
@@ -458,7 +458,7 @@ export const TowerScene: React.FC<TowerSceneProps> = ({
             }}
             className={`absolute ${compact ? 'w-16 h-24 p-2 border-l-4' : 'w-20 md:w-24 h-28 md:h-32 p-3 border-l-8'} rounded-r-xl bg-gradient-to-br ${book.color} border-amber-500/80 shadow-[0_20px_40px_rgba(0,0,0,0.8)] cursor-pointer flex flex-col items-center justify-between text-center transition-all border border-r-amber-500/40 border-y-amber-500/40`}
             style={{ top: pos.top, left: pos.left, right: pos.right }}
-            title={`Ouvrir le ${book.title}`}
+            title={`Ouvrir le ${book.title}, ${book.subtitle}`}
           >
             <div className="absolute inset-0 bg-white/5 opacity-0 hover:opacity-100 transition rounded-r-xl" />
             <div className={`w-full ${compact ? 'text-[8px] tracking-[0.02em]' : 'text-[9px] sm:text-xs tracking-[0.08em] sm:tracking-widest'} font-bold text-amber-300/70 uppercase font-serif whitespace-nowrap`}>
@@ -603,14 +603,14 @@ export const TowerScene: React.FC<TowerSceneProps> = ({
       {/* Ancient Parchment Scroll */}
       <motion.button
         type="button"
-        aria-label="Lire le parchemin secret"
+        aria-label="Lire le parchemin secret : Formules"
         whileHover={{ scale: 1.15, y: -5 }}
         onClick={() => {
           audioManager.playPageTurn();
           onOpenBook(SPELL_BOOKS[1].id);
         }}
         className="hidden md:flex absolute top-[38%] right-[8%] cursor-pointer group min-h-11 p-3 rounded-2xl bg-[#e8d4a8] border-2 border-[#8d6e63] transform rotate-12 shadow-[0_10px_20px_rgba(0,0,0,0.8)] flex items-center space-x-2"
-        title="Lire le parchemin secret"
+        title="Lire le parchemin secret : Formules"
       >
         <span className="text-2xl">📜</span>
         <span className="text-xs font-serif font-bold text-[#3e2723] hidden md:inline">

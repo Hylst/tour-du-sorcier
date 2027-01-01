@@ -375,7 +375,7 @@ export default function App() {
 
   return (
     <MotionConfig reducedMotion="user">
-    <div className="relative flex w-full h-[100dvh] flex-col overflow-hidden bg-slate-950 font-sans select-none">
+    <main className="relative flex w-full h-[100dvh] flex-col overflow-hidden bg-slate-950 font-sans select-none">
       {/* Cinematic film grain overlay */}
       <div className="film-grain" />
 
@@ -555,7 +555,7 @@ export default function App() {
         ingredientStock={ingredientStock}
         onComplete={handleRitualComplete}
       />
-    </div>
+    </main>
     </MotionConfig>
   );
 }

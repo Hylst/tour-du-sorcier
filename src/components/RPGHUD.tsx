@@ -38,9 +38,9 @@ export const RPGHUD: React.FC<RPGHUDProps> = ({
                 👤
               </div>
               <div>
-                <h3 className="font-serif font-bold text-amber-300 text-base tracking-wide leading-tight">
+                <p className="font-serif font-bold text-amber-300 text-base tracking-wide leading-tight">
                   {character.name}
-                </h3>
+                </p>
                 <p className="text-[10px] uppercase tracking-widest text-indigo-400 font-sans font-semibold">
                   {character.title}
                 </p>
@@ -174,7 +174,7 @@ export const RPGHUD: React.FC<RPGHUDProps> = ({
                 audioManager.playPageTurn();
                 onOpenStats();
               }}
-              aria-label="Ouvrir les caractéristiques"
+              aria-label="Ouvrir les caractéristiques : Stats"
               className="group flex items-center space-x-1.5 sm:space-x-2 min-h-11 px-2.5 sm:px-3 py-2 bg-slate-950/85 hover:bg-slate-900/90 rounded-xl border border-slate-700 hover:border-amber-500/50 transition shadow-lg"
               title="Caractéristiques & Essence"
             >
